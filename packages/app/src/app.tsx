@@ -38,6 +38,7 @@ import { ModelsProvider } from "@/context/models"
 import { NotificationProvider } from "@/context/notification"
 import { PermissionProvider } from "@/context/permission"
 import { PromptProvider } from "@/context/prompt"
+import { PromptTemplatesProvider } from "@/context/prompt-template"
 import { ServerConnection, ServerProvider, serverName, useServer } from "@/context/server"
 import { SettingsProvider } from "@/context/settings"
 import { TerminalProvider } from "@/context/terminal"
@@ -111,7 +112,9 @@ function SessionProviders(props: ParentProps) {
     <TerminalProvider>
       <FileProvider>
         <PromptProvider>
-          <CommentsProvider>{props.children}</CommentsProvider>
+          <PromptTemplatesProvider>
+            <CommentsProvider>{props.children}</CommentsProvider>
+          </PromptTemplatesProvider>
         </PromptProvider>
       </FileProvider>
     </TerminalProvider>

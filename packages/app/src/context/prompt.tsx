@@ -27,6 +27,14 @@ export interface AgentPart extends PartBase {
   name: string
 }
 
+export interface PromptTemplatePart extends PartBase {
+  type: "prompt-template"
+  templateID: string
+  name: string
+  templateContent: string
+  modifiedContent?: string
+}
+
 export interface ImageAttachmentPart {
   type: "image"
   id: string
@@ -35,7 +43,7 @@ export interface ImageAttachmentPart {
   dataUrl: string
 }
 
-export type ContentPart = TextPart | FileAttachmentPart | AgentPart | ImageAttachmentPart
+export type ContentPart = TextPart | FileAttachmentPart | AgentPart | PromptTemplatePart | ImageAttachmentPart
 export type Prompt = ContentPart[]
 
 export type FileContextItem = {
@@ -68,6 +76,12 @@ function isPartEqual(partA: ContentPart, partB: ContentPart) {
       return partB.type === "file" && partA.path === partB.path && isSelectionEqual(partA.selection, partB.selection)
     case "agent":
       return partB.type === "agent" && partA.name === partB.name
+    case "prompt-template":
+      return (
+        partB.type === "prompt-template" &&
+        partA.templateID === partB.templateID &&
+        partA.modifiedContent === partB.modifiedContent
+      )
     case "image":
       return partB.type === "image" && partA.id === partB.id
   }
@@ -90,6 +104,7 @@ function clonePart(part: ContentPart): ContentPart {
   if (part.type === "text") return { ...part }
   if (part.type === "image") return { ...part }
   if (part.type === "agent") return { ...part }
+  if (part.type === "prompt-template") return { ...part }
   return {
     ...part,
     selection: cloneSelection(part.selection),

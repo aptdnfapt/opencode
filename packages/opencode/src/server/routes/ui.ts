@@ -10,9 +10,6 @@ const embeddedUIPromise = Flag.OPENCODE_DISABLE_EMBEDDED_WEB_UI
   : // @ts-expect-error - generated file at build time
     import("opencode-web-ui.gen.ts").then((module) => module.default as Record<string, string>).catch(() => null)
 
-const DEFAULT_CSP =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' data:; connect-src 'self' data:"
-
 const csp = (hash = "") =>
   `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${hash ? ` 'sha256-${hash}'` : ""}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' data:; connect-src 'self' data:`
 
@@ -26,12 +23,18 @@ export const UIRoutes = (): Hono =>
       if (!match) return c.json({ error: "Not Found" }, 404)
 
       if (await fs.exists(match)) {
+        const data = new Uint8Array(await fs.readFile(match))
         const mime = getMimeType(match) ?? "text/plain"
         c.header("Content-Type", mime)
         if (mime.startsWith("text/html")) {
-          c.header("Content-Security-Policy", DEFAULT_CSP)
+          const html = new TextDecoder().decode(data)
+          const scriptMatch = html.match(
+            /<script\b(?![^>]*\bsrc\s*=)[^>]*\bid=(['"])oc-theme-preload-script\1[^>]*>([\s\S]*?)<\/script>/i,
+          )
+          const hash = scriptMatch ? createHash("sha256").update(scriptMatch[2]).digest("base64") : ""
+          c.header("Content-Security-Policy", csp(hash))
         }
-        return c.body(new Uint8Array(await fs.readFile(match)))
+        return c.body(data)
       } else {
         return c.json({ error: "Not Found" }, 404)
       }

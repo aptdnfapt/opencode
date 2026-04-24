@@ -4623,6 +4623,147 @@ export type SyncHistoryListResponses = {
 
 export type SyncHistoryListResponse = SyncHistoryListResponses[keyof SyncHistoryListResponses]
 
+export type PromptTemplateListData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template"
+}
+
+export type PromptTemplateListResponses = {
+  /**
+   * List of prompt templates
+   */
+  200: Array<{
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number
+    timeUpdated: number
+  }>
+}
+
+export type PromptTemplateListResponse = PromptTemplateListResponses[keyof PromptTemplateListResponses]
+
+export type PromptTemplateCreateData = {
+  body?: {
+    name: string
+    content: string
+    scope: "global" | "project"
+  }
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template"
+}
+
+export type PromptTemplateCreateResponses = {
+  /**
+   * Created prompt template
+   */
+  200: {
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number
+    timeUpdated: number
+  }
+}
+
+export type PromptTemplateCreateResponse = PromptTemplateCreateResponses[keyof PromptTemplateCreateResponses]
+
+export type PromptTemplateDeleteData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template/{id}"
+}
+
+export type PromptTemplateDeleteResponses = {
+  /**
+   * Deleted
+   */
+  200: boolean
+}
+
+export type PromptTemplateDeleteResponse = PromptTemplateDeleteResponses[keyof PromptTemplateDeleteResponses]
+
+export type PromptTemplateGetData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template/{id}"
+}
+
+export type PromptTemplateGetResponses = {
+  /**
+   * Prompt template
+   */
+  200: {
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number
+    timeUpdated: number
+  }
+}
+
+export type PromptTemplateGetResponse = PromptTemplateGetResponses[keyof PromptTemplateGetResponses]
+
+export type PromptTemplateUpdateData = {
+  body?: {
+    name?: string
+    content?: string
+    scope?: "global" | "project"
+  }
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template/{id}"
+}
+
+export type PromptTemplateUpdateResponses = {
+  /**
+   * Updated prompt template
+   */
+  200: {
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number
+    timeUpdated: number
+  }
+}
+
+export type PromptTemplateUpdateResponse = PromptTemplateUpdateResponses[keyof PromptTemplateUpdateResponses]
+
 export type FindTextData = {
   body?: never
   path?: never

@@ -13,6 +13,7 @@ import {
   ImageAttachmentPart,
   AgentPart,
   FileAttachmentPart,
+  PromptTemplatePart,
 } from "@/context/prompt"
 import { useLayout } from "@/context/layout"
 import { useSDK } from "@/context/sdk"
@@ -33,6 +34,7 @@ import { Persist, persisted } from "@/utils/persist"
 import { usePermission } from "@/context/permission"
 import { useLanguage } from "@/context/language"
 import { usePlatform } from "@/context/platform"
+import { usePromptTemplates } from "@/context/prompt-template"
 import { useSessionLayout } from "@/pages/session/session-layout"
 import { createSessionTabs } from "@/pages/session/helpers"
 import { createTextFragment, getCursorPosition, setCursorPosition, setRangeEdge } from "./prompt-input/editor-dom"
@@ -48,7 +50,8 @@ import {
   promptLength,
 } from "./prompt-input/history"
 import { createPromptSubmit, type FollowupDraft } from "./prompt-input/submit"
-import { PromptPopover, type AtOption, type SlashCommand } from "./prompt-input/slash-popover"
+import { PromptPopover, type AtOption, type SlashCommand, type HashOption } from "./prompt-input/slash-popover"
+import { DialogPromptTemplateEdit } from "./dialog-prompt-template-edit"
 import { PromptContextItems } from "./prompt-input/context-items"
 import { PromptImageAttachments } from "./prompt-input/image-attachments"
 import { PromptDragOverlay } from "./prompt-input/drag-overlay"
@@ -250,7 +253,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
   )
 
   const [store, setStore] = createStore<{
-    popover: "at" | "slash" | null
+    popover: "at" | "slash" | "hash" | null
     historyIndex: number
     savedPrompt: PromptHistoryEntry | null
     placeholder: number
@@ -578,6 +581,44 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
     return x.type === "agent" ? `agent:${x.name}` : `file:${x.path}`
   }
 
+  const promptTemplates = usePromptTemplates()
+
+  const hashList = createMemo(() =>
+    promptTemplates.templates().map((t): HashOption => ({
+      type: "prompt-template",
+      id: t.id,
+      name: t.name,
+      scope: t.scope,
+    })),
+  )
+
+  const handleHashSelect = (option: HashOption | undefined) => {
+    if (!option) return
+    const template = promptTemplates.getById()(option.id)
+    addPart({
+      type: "prompt-template",
+      templateID: option.id,
+      name: option.name,
+      templateContent: template?.content ?? "",
+      content: "#" + option.name,
+      start: 0,
+      end: 0,
+    })
+  }
+
+  const {
+    flat: hashFlat,
+    active: hashActive,
+    setActive: setHashActive,
+    onInput: hashOnInput,
+    onKeyDown: hashOnKeyDown,
+  } = useFilteredList<HashOption>({
+    items: hashList,
+    key: (x) => x?.id ?? "",
+    filterKeys: ["name"],
+    onSelect: handleHashSelect,
+  })
+
   const {
     flat: atFlat,
     active: atActive,
@@ -670,15 +711,24 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
     onSelect: handleSlashSelect,
   })
 
-  const createPill = (part: FileAttachmentPart | AgentPart) => {
+  const createPill = (part: FileAttachmentPart | AgentPart | PromptTemplatePart) => {
     const pill = document.createElement("span")
-    pill.textContent = part.content
+    const hasModifiedContent = part.type === "prompt-template" && !!part.modifiedContent
+    pill.textContent = hasModifiedContent ? `${part.content}(c)` : part.content
     pill.setAttribute("data-type", part.type)
     if (part.type === "file") pill.setAttribute("data-path", part.path)
     if (part.type === "agent") pill.setAttribute("data-name", part.name)
+    if (part.type === "prompt-template") {
+      pill.setAttribute("data-template-id", part.templateID)
+      pill.setAttribute("data-template-name", part.name)
+      if (hasModifiedContent) {
+        pill.setAttribute("data-modified", "true")
+        pill.setAttribute("data-modified-content", part.modifiedContent ?? "")
+      }
+    }
     pill.setAttribute("contenteditable", "false")
     pill.style.userSelect = "text"
-    pill.style.cursor = "default"
+    pill.style.cursor = part.type === "prompt-template" ? "pointer" : "default"
     return pill
   }
 
@@ -698,6 +748,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
       const el = node as HTMLElement
       if (el.dataset.type === "file") return true
       if (el.dataset.type === "agent") return true
+      if (el.dataset.type === "prompt-template") return true
       return el.tagName === "BR"
     })
 
@@ -708,7 +759,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
         editorRef.appendChild(createTextFragment(part.content))
         continue
       }
-      if (part.type === "file" || part.type === "agent") {
+      if (part.type === "file" || part.type === "agent" || part.type === "prompt-template") {
         editorRef.appendChild(createPill(part))
       }
     }
@@ -736,6 +787,15 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
       const active = atActive()
       const item = items.find((entry) => atKey(entry) === active) ?? items[0]
       handleAtSelect(item)
+      return
+    }
+
+    if (store.popover === "hash") {
+      const items = hashFlat()
+      if (items.length === 0) return
+      const active = hashActive()
+      const item = items.find((entry) => entry.id === active) ?? items[0]
+      handleHashSelect(item)
       return
     }
 
@@ -812,6 +872,27 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
       position += content.length
     }
 
+    const pushPromptTemplate = (el: HTMLElement) => {
+      const rawContent = el.textContent ?? ""
+      const name = el.dataset.templateName ?? ""
+      const templateID = el.dataset.templateId ?? ""
+      const isModified = el.dataset.modified === "true"
+      const modifiedContent = el.dataset.modifiedContent
+      const content = isModified ? rawContent.replace(/\(c\)$/, "") : rawContent
+      const template = promptTemplates.getById()(templateID)
+      parts.push({
+        type: "prompt-template",
+        templateID,
+        name,
+        templateContent: template?.content ?? "",
+        content,
+        start: position,
+        end: position + content.length,
+        ...(isModified && modifiedContent !== undefined ? { modifiedContent } : {}),
+      })
+      position += rawContent.length
+    }
+
     const visit = (node: Node) => {
       if (node.nodeType === Node.TEXT_NODE) {
         buffer += node.textContent ?? ""
@@ -828,6 +909,11 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
       if (el.dataset.type === "agent") {
         flushText()
         pushAgent(el)
+        return
+      }
+      if (el.dataset.type === "prompt-template") {
+        flushText()
+        pushPromptTemplate(el)
         return
       }
       if (el.tagName === "BR") {
@@ -881,11 +967,15 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
 
     if (!shellMode) {
       const atMatch = rawText.substring(0, cursorPosition).match(/@(\S*)$/)
+      const hashMatch = rawText.substring(0, cursorPosition).match(/#(\S*)$/)
       const slashMatch = rawText.match(/^\/(\S*)$/)
 
       if (atMatch) {
         atOnInput(atMatch[1])
         setStore("popover", "at")
+      } else if (hashMatch) {
+        hashOnInput(hashMatch[1])
+        setStore("popover", "hash")
       } else if (slashMatch) {
         slashOnInput(slashMatch[1])
         setStore("popover", "slash")
@@ -919,7 +1009,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
     const range = selection.getRangeAt(0)
     if (!editorRef.contains(range.startContainer)) return false
 
-    if (part.type === "file" || part.type === "agent") {
+    if (part.type === "file" || part.type === "agent" || part.type === "prompt-template") {
       const cursorPosition = getCursorPosition(editorRef)
       const rawText = prompt
         .current()
@@ -927,11 +1017,13 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
         .join("")
       const textBeforeCursor = rawText.substring(0, cursorPosition)
       const atMatch = textBeforeCursor.match(/@(\S*)$/)
+      const hashMatch = textBeforeCursor.match(/#(\S*)$/)
       const pill = createPill(part)
       const gap = document.createTextNode(" ")
 
-      if (atMatch) {
-        const start = atMatch.index ?? cursorPosition - atMatch[0].length
+      const triggerMatch = atMatch ?? hashMatch
+      if (triggerMatch) {
+        const start = triggerMatch.index ?? cursorPosition - triggerMatch[0].length
         setRangeEdge(editorRef, range, "start", start)
         setRangeEdge(editorRef, range, "end", cursorPosition)
       }
@@ -1193,6 +1285,11 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
           event.preventDefault()
           return
         }
+        if (store.popover === "hash") {
+          hashOnKeyDown(event)
+          event.preventDefault()
+          return
+        }
         if (store.popover === "slash") {
           slashOnKeyDown(event)
         }
@@ -1277,6 +1374,10 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
         atKey={atKey}
         setAtActive={setAtActive}
         onAtSelect={handleAtSelect}
+        hashFlat={hashFlat()}
+        hashActive={hashActive() ?? undefined}
+        setHashActive={setHashActive}
+        onHashSelect={handleHashSelect}
         slashFlat={slashFlat()}
         slashActive={slashActive() ?? undefined}
         setSlashActive={setSlashActive}
@@ -1345,6 +1446,44 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
               aria-label={placeholder()}
               contenteditable="true"
               autocapitalize={store.mode === "normal" ? "sentences" : "off"}
+              onClick={(e) => {
+                const target = e.target
+                if (!(target instanceof HTMLElement)) return
+                const pill = target.closest('[data-type="prompt-template"]') as HTMLElement | null
+                if (!pill) return
+                const templateID = pill.dataset.templateId
+                const templateName = pill.dataset.templateName
+                const modifiedContent = pill.dataset.modifiedContent
+                if (!templateID || !templateName) return
+                e.preventDefault()
+                e.stopPropagation()
+                dialog.show(() => (
+                  <DialogPromptTemplateEdit
+                    templateID={templateID}
+                    templateName={templateName}
+                    initialContent={modifiedContent}
+                    onSave={async (id, content) => {
+                      const template = promptTemplates.getById()(id)
+                      if (!template) return
+                      const currentParts = prompt.current()
+                      const updated = currentParts.map((part) => {
+                        if (part.type === "prompt-template" && part.templateID === id) {
+                          if (content !== template.content) {
+                            return { ...part, modifiedContent: content }
+                          }
+                          return { ...part, modifiedContent: undefined }
+                        }
+                        return part
+                      })
+                      prompt.set(updated, prompt.cursor())
+                      requestAnimationFrame(() => {
+                        renderEditor(updated.filter((p) => p.type !== "image"))
+                        restoreFocus()
+                      })
+                    }}
+                  />
+                ))
+              }}
               autocorrect={store.mode === "normal" ? "on" : "off"}
               spellcheck={store.mode === "normal"}
               inputMode="text"
@@ -1361,6 +1500,11 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
                 "w-full pl-3 pr-2 pt-2 text-14-regular text-text-strong focus:outline-none whitespace-pre-wrap": true,
                 "[&_[data-type=file]]:text-syntax-property": true,
                 "[&_[data-type=agent]]:text-syntax-type": true,
+                "[&_[data-type=prompt-template]]:text-syntax-variable": true,
+                "[&_[data-type=prompt-template]]:cursor-pointer": true,
+                "[&_[data-type=prompt-template]]:underline": true,
+                "[&_[data-type=prompt-template]]:decoration-dotted": true,
+                "[&_[data-type=prompt-template]]:underline-offset-2": true,
                 "font-mono!": store.mode === "shell",
               }}
               style={{ "padding-bottom": space }}

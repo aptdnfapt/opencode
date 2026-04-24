@@ -24,7 +24,9 @@ import { useSessionLayout } from "@/pages/session/session-layout"
 import { messageAgentColor } from "@/utils/agent"
 import { decode64 } from "@/utils/base64"
 import { Persist, persisted } from "@/utils/persist"
+import { useDialog } from "@opencode-ai/ui/context/dialog"
 import { StatusPopover } from "../status-popover"
+import { DialogPromptTemplateManager } from "../dialog-prompt-template-manager"
 
 const OPEN_APPS = [
   "vscode",
@@ -269,8 +271,10 @@ export function SessionHeader() {
       .catch((err: unknown) => showRequestError(language, err))
   }
 
+  const dialog = useDialog()
   const [centerMount, setCenterMount] = createSignal<HTMLElement | null>(null)
   const [rightMount, setRightMount] = createSignal<HTMLElement | null>(null)
+  const [templateManagerOpen, setTemplateManagerOpen] = createSignal(false)
   onMount(() => {
     setCenterMount(document.getElementById("opencode-titlebar-center"))
     setRightMount(document.getElementById("opencode-titlebar-right"))
@@ -466,6 +470,17 @@ export function SessionHeader() {
                     </Button>
                   </TooltipKeybind>
 
+                  <Tooltip placement="bottom" value="Prompt Templates">
+                    <Button
+                      variant="ghost"
+                      class="titlebar-icon w-8 h-6 p-0 box-border"
+                      onClick={() => setTemplateManagerOpen(true)}
+                      aria-label="Prompt Templates"
+                    >
+                      <Icon size="small" name="prompt" />
+                    </Button>
+                  </Tooltip>
+
                   <Show when={tree()}>
                     <TooltipKeybind
                       title={language.t("command.fileTree.toggle")}
@@ -498,6 +513,10 @@ export function SessionHeader() {
           </Portal>
         )}
       </Show>
+      <DialogPromptTemplateManager
+        open={templateManagerOpen()}
+        onOpenChange={setTemplateManagerOpen}
+      />
     </>
   )
 }

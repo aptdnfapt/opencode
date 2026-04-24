@@ -7,6 +7,13 @@ export type AtOption =
   | { type: "agent"; name: string; display: string }
   | { type: "file"; path: string; display: string; recent?: boolean }
 
+export type HashOption = {
+  type: "prompt-template"
+  id: string
+  name: string
+  scope: "global" | "project"
+}
+
 export interface SlashCommand {
   id: string
   trigger: string
@@ -18,13 +25,17 @@ export interface SlashCommand {
 }
 
 type PromptPopoverProps = {
-  popover: "at" | "slash" | null
+  popover: "at" | "slash" | "hash" | null
   setSlashPopoverRef: (el: HTMLDivElement) => void
   atFlat: AtOption[]
   atActive?: string
   atKey: (item: AtOption) => string
   setAtActive: (id: string) => void
   onAtSelect: (item: AtOption) => void
+  hashFlat: HashOption[]
+  hashActive?: string
+  setHashActive: (id: string) => void
+  onHashSelect: (item: HashOption) => void
   slashFlat: SlashCommand[]
   slashActive?: string
   setSlashActive: (id: string) => void
@@ -90,6 +101,29 @@ export const PromptPopover: Component<PromptPopoverProps> = (props) => {
                     </button>
                   )
                 }}
+              </For>
+            </Show>
+          </Match>
+          <Match when={props.popover === "hash"}>
+            <Show
+              when={props.hashFlat.length > 0}
+              fallback={<div class="text-text-weak px-2 py-1">No prompt templates found</div>}
+            >
+              <For each={props.hashFlat.slice(0, 10)}>
+                {(item) => (
+                  <button
+                    class="w-full flex items-center gap-x-2 rounded-md px-2 py-0.5"
+                    classList={{ "bg-surface-raised-base-hover": props.hashActive === item.id }}
+                    onClick={() => props.onHashSelect(item)}
+                    onMouseEnter={() => props.setHashActive(item.id)}
+                  >
+                    <Icon name="prompt" size="small" class="text-icon-warning shrink-0" />
+                    <span class="text-14-regular text-text-strong whitespace-nowrap">#{item.name}</span>
+                    <span class="text-11-regular text-text-subtle px-1.5 py-0.5 bg-surface-base rounded ml-auto capitalize">
+                      {item.scope}
+                    </span>
+                  </button>
+                )}
               </For>
             </Show>
           </Match>

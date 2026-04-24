@@ -10,7 +10,8 @@ import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
 import { useLocal } from "@/context/local"
 import { usePermission } from "@/context/permission"
-import { type ContextItem, type ImageAttachmentPart, type Prompt, usePrompt } from "@/context/prompt"
+import { type ContextItem, type ImageAttachmentPart, type Prompt, type PromptTemplatePart, usePrompt } from "@/context/prompt"
+import { usePromptTemplates } from "@/context/prompt-template"
 import { useSDK } from "@/context/sdk"
 import { useSync } from "@/context/sync"
 import { Identifier } from "@/utils/id"
@@ -30,6 +31,7 @@ export type FollowupDraft = {
   sessionID: string
   sessionDirectory: string
   prompt: Prompt
+  expandedText: string
   context: (ContextItem & { key: string })[]
   agent: string
   model: { providerID: string; modelID: string }
@@ -46,12 +48,24 @@ type FollowupSendInput = {
   before?: () => Promise<boolean> | boolean
 }
 
-const draftText = (prompt: Prompt) => prompt.map((part) => ("content" in part ? part.content : "")).join("")
+const expandTemplatePart = (part: PromptTemplatePart, templates: ReturnType<typeof usePromptTemplates>) => {
+  const template = templates.getById()(part.templateID)
+  const base = template?.content ?? part.templateContent
+  return part.modifiedContent !== undefined && part.modifiedContent !== base ? part.modifiedContent : base
+}
+
+const draftText = (prompt: Prompt, templates: ReturnType<typeof usePromptTemplates>) =>
+  prompt
+    .map((part) => {
+      if (part.type === "prompt-template") return expandTemplatePart(part, templates)
+      return "content" in part ? part.content : ""
+    })
+    .join("")
 
 const draftImages = (prompt: Prompt) => prompt.filter((part): part is ImageAttachmentPart => part.type === "image")
 
 export async function sendFollowupDraft(input: FollowupSendInput) {
-  const text = draftText(input.draft.prompt)
+  const text = input.draft.expandedText
   const images = draftImages(input.draft.prompt)
   const [, setStore] = input.globalSync.child(input.draft.sessionDirectory)
 
@@ -209,6 +223,7 @@ export function createPromptSubmit(input: PromptSubmitInput) {
   const local = useLocal()
   const permission = usePermission()
   const prompt = usePrompt()
+  const promptTemplates = usePromptTemplates()
   const layout = useLayout()
   const language = useLanguage()
   const params = useParams()
@@ -290,7 +305,7 @@ export function createPromptSubmit(input: PromptSubmitInput) {
     event.preventDefault()
 
     const currentPrompt = prompt.current()
-    const text = currentPrompt.map((part) => ("content" in part ? part.content : "")).join("")
+    const text = draftText(currentPrompt, promptTemplates)
     const images = input.imageAttachments().slice()
     const mode = input.mode()
 
@@ -399,6 +414,7 @@ export function createPromptSubmit(input: PromptSubmitInput) {
       sessionID: session.id,
       sessionDirectory,
       prompt: currentPrompt,
+      expandedText: text,
       context,
       agent,
       model,
