@@ -8,6 +8,7 @@ import { getFilename } from "@opencode-ai/core/util/path"
 import { A, useParams } from "@solidjs/router"
 import { type Accessor, createMemo, For, type JSX, Match, Show, Switch } from "solid-js"
 import { useGlobalSync } from "@/context/global-sync"
+import type { State } from "@/context/global-sync/types"
 import { useLanguage } from "@/context/language"
 import { getAvatarColors, type LocalProject, useLayout } from "@/context/layout"
 import { useNotification } from "@/context/notification"
@@ -15,7 +16,7 @@ import { usePermission } from "@/context/permission"
 import { messageAgentColor } from "@/utils/agent"
 import { sessionTitle } from "@/utils/session-title"
 import { sessionPermissionRequest } from "../session/composer/session-request-tree"
-import { childSessionOnPath, hasProjectPermissions } from "./helpers"
+import { childSessionOnPath, hasProjectPermissions, workspaceKey } from "./helpers"
 
 const OPENCODE_PROJECT_ID = "4b0ea68d7af9a6031a7ffda7ad66e0cb83315750"
 
@@ -25,19 +26,45 @@ export function getProjectAvatarSource(id?: string, icon?: { color?: string; url
     : (icon?.override ?? (icon?.color ? undefined : icon?.url))
 }
 
+const isSessionWorking = (store: Pick<State, "message" | "session_status">, sessionID: string) => {
+  const pending = (store.message[sessionID] ?? []).findLast(
+    (message) =>
+      message.role === "assistant" && typeof (message as { time?: { completed?: unknown } }).time?.completed !== "number",
+  )
+  const status = store.session_status[sessionID]
+  return (
+    pending !== undefined ||
+    status?.type === "busy" ||
+    status?.type === "retry" ||
+    (status !== undefined && status.type !== "idle")
+  )
+}
+
 export const ProjectIcon = (props: { project: LocalProject; class?: string; notify?: boolean }): JSX.Element => {
   const globalSync = useGlobalSync()
   const notification = useNotification()
   const permission = usePermission()
   const dirs = createMemo(() => [props.project.worktree, ...(props.project.sandboxes ?? [])])
+  const stores = createMemo(() => dirs().map((directory) => globalSync.child(directory, { bootstrap: false })[0]))
   const unseenCount = createMemo(() =>
     dirs().reduce((total, directory) => total + notification.project.unseenCount(directory), 0),
   )
   const hasError = createMemo(() => dirs().some((directory) => notification.project.unseenHasError(directory)))
   const hasPermissions = createMemo(() =>
-    dirs().some((directory) => {
-      const [store] = globalSync.child(directory, { bootstrap: false })
+    stores().some((store, index) => {
+      const directory = dirs()[index]
       return hasProjectPermissions(store.permission, (item) => !permission.autoResponds(item, directory))
+    }),
+  )
+  const isWorking = createMemo(() =>
+    stores().some((store, index) => {
+      const directory = dirs()[index]
+      return store.session.some(
+        (session) =>
+          !session.time?.archived &&
+          workspaceKey(session.directory) === workspaceKey(directory) &&
+          isSessionWorking(store, session.id),
+      )
     }),
   )
   const notify = createMemo(() => props.notify && (hasPermissions() || unseenCount() > 0))
@@ -45,6 +72,9 @@ export const ProjectIcon = (props: { project: LocalProject; class?: string; noti
 
   return (
     <div class={`relative size-8 shrink-0 rounded ${props.class ?? ""}`}>
+      <Show when={isWorking()}>
+        <div class="pointer-events-none absolute -inset-1 rounded-[10px] border border-transparent border-r-border-selected-base border-t-border-selected-base animate-[spin_1.1s_linear_infinite]" />
+      </Show>
       <div class="size-full rounded overflow-clip">
         <Avatar
           fallback={name()}
@@ -153,21 +183,7 @@ export const SessionItem = (props: SessionItemProps): JSX.Element => {
       return !permission.autoResponds(item, props.session.directory)
     })
   })
-  const isWorking = createMemo(() => {
-    if (hasPermissions()) return false
-    const pending = (sessionStore.message[props.session.id] ?? []).findLast(
-      (message) =>
-        message.role === "assistant" &&
-        typeof (message as { time?: { completed?: unknown } }).time?.completed !== "number",
-    )
-    const status = sessionStore.session_status[props.session.id]
-    return (
-      pending !== undefined ||
-      status?.type === "busy" ||
-      status?.type === "retry" ||
-      (status !== undefined && status.type !== "idle")
-    )
-  })
+  const isWorking = createMemo(() => !hasPermissions() && isSessionWorking(sessionStore, props.session.id))
 
   const tint = createMemo(() => messageAgentColor(sessionStore.message[props.session.id], sessionStore.agent))
   const tooltip = createMemo(() => props.showTooltip ?? (props.mobile || !props.sidebarExpanded()))

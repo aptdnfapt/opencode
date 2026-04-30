@@ -105,6 +105,16 @@ export default function Layout(props: ParentProps) {
 
   const pageReady = createMemo(() => ready())
 
+  const showDebugBar = () => {
+    if (!import.meta.env.DEV) return false
+    if (typeof localStorage === "undefined") return false
+    try {
+      return localStorage.getItem("opencode-debug-bar") === "1"
+    } catch {
+      return false
+    }
+  }
+
   let scrollContainerRef: HTMLDivElement | undefined
   let dialogRun = 0
   let dialogDead = false
@@ -2502,7 +2512,7 @@ export default function Layout(props: ParentProps) {
             </div>
           </div>
         </div>
-        {import.meta.env.DEV && <DebugBar />}
+        {showDebugBar() && <DebugBar />}
       </div>
       <Toast.Region />
     </div>
