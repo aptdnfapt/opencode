@@ -1,8 +1,12 @@
 import { defineConfig } from "vite"
 import desktopPlugin from "./vite"
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [desktopPlugin] as any,
+  define: {
+    "import.meta.env.DEV": JSON.stringify(command === "serve"),
+    "import.meta.env.PROD": JSON.stringify(command !== "serve"),
+  },
   server: {
     host: "0.0.0.0",
     allowedHosts: true,
@@ -12,4 +16,4 @@ export default defineConfig({
     target: "esnext",
     // sourcemap: true,
   },
-})
+}))

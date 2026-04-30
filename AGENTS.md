@@ -3,6 +3,7 @@
 - The default branch in this repo is `dev`.
 - Local `main` ref may not exist; use `dev` or `origin/dev` for diffs.
 - Prefer automation: execute requested actions without confirmation unless blocked by missing info or safety/irreversibility.
+- When asked for a prod binary build, build the CLI with prod channel/version env so it uses the shared prod DB and prod-style metadata: `OPENCODE_CHANNEL=prod OPENCODE_VERSION=1.14.31 OPENCODE_RELEASE=1 ./packages/opencode/script/build.ts --single --skip-install`. The build may fail afterward at GitHub release upload if `GH_REPO`/`GH_TOKEN` are unset; the binary is still valid if the smoke test passes.
 
 ## Style Guide
 
