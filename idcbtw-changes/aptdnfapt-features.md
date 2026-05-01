@@ -132,3 +132,19 @@ packages/opencode/src/prompt-template/index.ts  (modified)
 packages/opencode/script/build.ts                (modified)
 ```
 
+---
+
+## Deployments Removed (fork cleanup)
+
+Removed all automated deployment workflows that relied on the upstream repo's secrets and infrastructure:
+
+- **GitHub Releases / npm publish** — `publish.yml`, `publish-github-action.yml`, `publish-vscode.yml`, `publish-python-sdk.yml`
+- **Docker images** — `containers.yml`, `.github/publish-python-sdk.yml`
+- **SST cloud deploy** — `deploy.yml`
+- **Beta branch sync** — `beta.yml`
+- **Notifications** — `notify-discord.yml`
+- **Extension sync** — `sync-zed-extension.yml`
+- **Action auto-release** — `release-github-action.yml`
+
+The deployment scripts still exist in `script/` and `packages/containers/script/` but no CI triggers them. CI/quality workflows (test, typecheck, generate, docs, issue/PR management) are kept intact.
+

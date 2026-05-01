@@ -3,7 +3,24 @@
 - The default branch in this repo is `dev`.
 - Local `main` ref may not exist; use `dev` or `origin/dev` for diffs.
 - Prefer automation: execute requested actions without confirmation unless blocked by missing info or safety/irreversibility.
-- When asked for a prod binary build, build the CLI with prod channel/version env so it uses the shared prod DB and prod-style metadata: `OPENCODE_CHANNEL=prod OPENCODE_VERSION=1.14.31 OPENCODE_RELEASE=1 ./packages/opencode/script/build.ts --single --skip-install`. The build may fail afterward at GitHub release upload if `GH_REPO`/`GH_TOKEN` are unset; the binary is still valid if the smoke test passes.
+
+## Fork Notice
+
+This repository is a **fork** of `anomalyco/opencode`. It exists to customize the project for our own use cases. All feature additions and custom changes are tracked in `idcbtw-changes/aptdnfapt-features.md`.
+
+### Feature Tracking
+
+- **ANY** change, feature, fix, or modification added to this fork **MUST** be documented in `idcbtw-changes/aptdnfapt-features.md`.
+- Every agent or developer working on this repo should update that file when they add or change something, so we can prioritize our custom features during upstream merges.
+
+### Merge Priority: Keep Our Features Intact
+
+When merging upstream (`anomalyco/opencode`) into this fork:
+
+1. **Our features come first** — Any merge conflict or behavioral change that affects a feature listed in `idcbtw-changes/aptdnfapt-features.md` must be resolved by keeping our fork's version.
+2. **Review every diff** — Check that upstream changes do not silently break, override, or destabilize our custom features.
+3. **Update the feature file** — After a merge, update `idcbtw-changes/aptdnfapt-features.md` to reflect any adjustments needed to keep our features working.
+4. **Upstream bugfixes welcome** — Non-conflicting fixes from upstream should be adopted, but never at the expense of our custom behavior.
 
 ## Style Guide
 
