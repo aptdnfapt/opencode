@@ -1,0 +1,134 @@
+# aptdnfapt Changes
+
+## Commit: 613789cd0 — feat: add prompt templates with #-trigger, right-side manager, and per-instance overrides
+
+**Date:** 2026-04-24 13:15:35 +0000
+
+### What It Does
+
+Adds a prompt-template system so users can save reusable prompt snippets and inject them with `#name` triggers.
+
+### Features
+
+- **Backend CRUD** — SQLite table + migration for prompt templates with `id`, `name`, `content`, `scope` (global/project), and timestamps. Full create/read/update/delete routes exposed via the instance HTTP API.
+  - Files: `packages/opencode/migration/<timestamp>-prompt-templates/migration.sql`, `packages/opencode/src/prompt-template/index.ts`, `packages/opencode/src/prompt-template/prompt-template.sql.ts`
+  - Schema registered in `packages/opencode/src/storage/schema.ts`
+  - Routes mounted in `packages/opencode/src/server/routes/instance/index.ts` via `packages/opencode/src/server/routes/instance/prompt-template.ts`
+
+- **Frontend provider** — `PromptTemplatesProvider` context fetches templates via SDK client on mount, makes them available app-wide.
+  - File: `packages/app/src/context/prompt-template.tsx`
+
+- **#-trigger popover** — Typing `#` in the prompt input opens a popover listing available templates. Click inserts a template pill.
+  - File: `packages/app/src/components/prompt-input/slash-popover.tsx`
+
+- **Template pills** — Inserted templates render as inline pills with dotted underline. Click-to-edit keeps `modifiedContent` preserved in DOM so edits aren't lost.
+  - File: `packages/app/src/components/prompt-input.tsx`
+
+- **Right-side drawer manager** — A slide-in panel for creating, editing, and deleting templates. Includes a scope selector (global vs project) on both create and edit forms.
+  - Files: `packages/app/src/components/dialog-prompt-template-manager.tsx`, `packages/app/src/components/dialog-prompt-template-edit.tsx`
+  - Opened from session header button in `packages/app/src/components/session/session-header.tsx`
+
+- **Submit expansion** — On submit, `#name` references are expanded to full template content before sending to the AI model.
+  - File: `packages/app/src/components/prompt-input/submit.ts`
+
+- **History equality** — Prompt history diffing now accounts for prompt-template parts so edits to template content don't break history equality checks.
+  - File: `packages/app/src/components/prompt-input/history.ts`
+
+- **CSP fix** — Embedded UI now hashes the inline theme-preload `<script>` for `script-src`, fixing Content-Security-Policy violations in CLI builds.
+  - File: `packages/opencode/src/server/routes/ui.ts`
+
+- **SDK regenerated** — JavaScript SDK updated with prompt-template API types and client methods.
+  - Files: `packages/sdk/js/src/v2/gen/sdk.gen.ts`, `packages/sdk/js/src/v2/gen/types.gen.ts`
+
+- **Scope change support** — Templates can be moved between global and project scope; project-path is auto-nulled when switching to global, auto-set when switching to project.
+
+- **Dead code removed, build artifact gitignored** — `packages/opencode/.gitignore` updated.
+
+### Files Changed
+```
+packages/opencode/migration/<timestamp>-prompt-templates/migration.sql   (new)
+packages/opencode/src/prompt-template/index.ts                           (new)
+packages/opencode/src/prompt-template/prompt-template.sql.ts             (new)
+packages/opencode/src/server/routes/instance/prompt-template.ts          (new)
+packages/app/src/context/prompt-template.tsx                             (new)
+packages/app/src/components/dialog-prompt-template-manager.tsx           (new)
+packages/app/src/components/dialog-prompt-template-edit.tsx              (new)
+packages/app/src/app.tsx                                                 (modified)
+packages/app/src/components/prompt-input.tsx                             (modified)
+packages/app/src/components/prompt-input/slash-popover.tsx               (modified)
+packages/app/src/components/prompt-input/submit.ts                       (modified)
+packages/app/src/components/prompt-input/history.ts                      (modified)
+packages/app/src/components/session/session-header.tsx                   (modified)
+packages/app/src/context/prompt.tsx                                      (modified)
+packages/opencode/src/server/routes/instance/index.ts                    (modified)
+packages/opencode/src/server/routes/ui.ts                                (modified)
+packages/opencode/src/storage/schema.ts                                  (modified)
+packages/opencode/.gitignore                                             (modified)
+packages/sdk/js/src/v2/gen/sdk.gen.ts                                    (modified)
+packages/sdk/js/src/v2/gen/types.gen.ts                                  (modified)
+bun.lock                                                                  (modified)
+```
+
+---
+
+## Commit: 9e0fee9e6 — fix(app): ship production web ui behavior in cli builds
+
+**Date:** 2026-04-30 01:14:14 +0000
+
+### What It Does
+
+Fixes production Web UI behavior when embedded inside CLI builds.
+
+### Features
+
+- **Spinning border animation on project logo** — When a project is actively working, its sidebar avatar gets a spinning border animation (`animate-[spin_1.1s_linear_infinite]`) to indicate ongoing work.
+  - **Where it runs**: This is in the **web UI code** (`packages/app/`) but gets shipped inside **CLI builds** via `opencode-web-ui.gen.ts` (the CLI embeds the built web UI and serves it on a local port). So it's visible on both.
+  - **How it works**: The `ProjectIcon` component in `sidebar-items.tsx` computes `isWorking()` by calling `globalSync.child(directory)[0]` for each project directory and checking if any non-archived session has a `session_status` of `"busy"` or `"retry"`, or a pending assistant message without a `completed` timestamp.
+  - **Why it may not show**: `isWorking()` depends on live `session_status` data from the SSE event stream (`globalSDK.event.start()` -> `eventSdk.global.event()` in `global-sdk.tsx`). If the backend is not sending `session.status` events, or the SSE stream isn't connected, `session_status` stays as the empty `{}` default (set in `child-store.ts:194`), so `isWorking()` always returns `false`. The bootstrap does an initial fetch via `sdk.session.status()` (bootstrap.ts:282) but after that it relies on the real-time SSE stream for updates.
+  - File: `packages/app/src/pages/layout/sidebar-items.tsx`
+
+- **Layout fixes** — Improved sidebar and layout behavior for production builds.
+  - Files: `packages/app/src/pages/layout.tsx`, `packages/app/src/pages/layout/sidebar-items.tsx`
+
+- **Vite config** — Build configuration adjusted for embedded production UI.
+  - File: `packages/app/vite.config.ts`
+
+- **Entry point** — Production entry adjustments.
+  - File: `packages/app/src/entry.tsx`
+
+- **AGENTS.md** — Documentation update.
+  - File: `AGENTS.md`
+
+### Files Changed
+```
+packages/app/src/pages/layout/sidebar-items.tsx  (modified)
+packages/app/src/pages/layout.tsx                 (modified)
+packages/app/src/entry.tsx                        (modified)
+packages/app/vite.config.ts                       (modified)
+AGENTS.md                                          (modified)
+```
+
+---
+
+## Commit: 31b470c7c — fix(build): resolve broken @/storage import and guard release upload against missing auth
+
+**Date:** 2026-04-30 (current)
+
+### What It Does
+
+Fixes the prod build script to work in single-platform mode and fixes a broken import path in the prompt-template module.
+
+### Changes
+
+- **Import fix** — `@/storage` changed to `@/storage/db` in prompt-template since no barrel file existed at `src/storage/index.ts`.
+  - File: `packages/opencode/src/prompt-template/index.ts`
+
+- **Build script fix** — Tracks built archive paths explicitly instead of using globs (which fail when only Linux targets are built and no `*.zip` exists). Skips GitHub release upload when `gh` is not authenticated.
+  - File: `packages/opencode/script/build.ts`
+
+### Files Changed
+```
+packages/opencode/src/prompt-template/index.ts  (modified)
+packages/opencode/script/build.ts                (modified)
+```
+
