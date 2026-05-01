@@ -1,5 +1,5 @@
 import { ulid } from "ulid"
-import { Database, eq, and, or } from "@/storage"
+import { Database, eq, and, or } from "@/storage/db"
 import {
   PromptTemplateTable,
   type PromptTemplate,
