@@ -1,5 +1,9 @@
 # aptdnfapt Changes
 
+## Upstream Merge History
+
+- **2026-05-02**: Merged `upstream/dev` (128 commits, v1.14.30–v1.14.31) into `dev`. Fixed conflicts in `vite.config.ts` (kept our defineConfig wrapper + added Sentry plugin), `ui.ts` (adopted upstream arch + preserved our CSP hashing for embedded path), `sidebar-items.tsx` (updated `workspaceKey` → `pathKey` import). Re-deleted `deploy.yml` and `publish.yml`.
+
 ## Commit: 613789cd0 — feat: add prompt templates with #-trigger, right-side manager, and per-instance overrides
 
 **Date:** 2026-04-24 13:15:35 +0000
