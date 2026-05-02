@@ -16,14 +16,16 @@ import { usePermission } from "@/context/permission"
 import { messageAgentColor } from "@/utils/agent"
 import { sessionTitle } from "@/utils/session-title"
 import { sessionPermissionRequest } from "../session/composer/session-request-tree"
-import { childSessionOnPath, hasProjectPermissions, workspaceKey } from "./helpers"
+import { pathKey } from "@/utils/path-key"
+import { childSessionOnPath, hasProjectPermissions } from "./helpers"
 
 const OPENCODE_PROJECT_ID = "4b0ea68d7af9a6031a7ffda7ad66e0cb83315750"
 
 export function getProjectAvatarSource(id?: string, icon?: { color?: string; url?: string; override?: string }) {
-  return id === OPENCODE_PROJECT_ID
-    ? "https://opencode.ai/favicon.svg"
-    : (icon?.override ?? (icon?.color ? undefined : icon?.url))
+  if (id === OPENCODE_PROJECT_ID) return "https://opencode.ai/favicon.svg"
+  if (icon?.override) return icon?.override
+  if (icon?.color) return undefined
+  return icon?.url
 }
 
 const isSessionWorking = (store: Pick<State, "message" | "session_status">, sessionID: string) => {
@@ -62,7 +64,7 @@ export const ProjectIcon = (props: { project: LocalProject; class?: string; noti
       return store.session.some(
         (session) =>
           !session.time?.archived &&
-          workspaceKey(session.directory) === workspaceKey(directory) &&
+          pathKey(session.directory) === pathKey(directory) &&
           isSessionWorking(store, session.id),
       )
     }),
