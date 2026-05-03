@@ -4,6 +4,49 @@
 
 - **2026-05-02**: Merged `upstream/dev` (128 commits, v1.14.30–v1.14.31) into `dev`. Fixed conflicts in `vite.config.ts` (kept our defineConfig wrapper + added Sentry plugin), `ui.ts` (adopted upstream arch + preserved our CSP hashing for embedded path), `sidebar-items.tsx` (updated `workspaceKey` → `pathKey` import). Re-deleted `deploy.yml` and `publish.yml`.
 
+## Commit: UNCOMMITTED — feat: terminal tabs in review/side panel
+
+**Date:** 2026-05-02
+
+### What It Does
+
+Allows terminals to be opened as tabs in the side/review panel, alongside file tabs. The `+` button in the side panel tab bar becomes a dropdown with "Open File" and "New Terminal" options.
+
+### Features
+
+- **`terminal://` tab prefix** — Terminal tabs use `terminal://<pty-id>` as their identity in the tab system, parallel to `file://` for file tabs. Helpers `isTerminalTab()`, `ptyIdFromTab()`, `terminalTab()` added.
+  - File: `packages/app/src/components/session/session-sortable-tab.tsx`
+
+- **`+` dropdown** — The `+` button in the side panel tab bar now shows a `DropdownMenu` with two items: "Open File" (opens file picker dialog) and "New Terminal" (creates a PTY and adds a `terminal://` tab).
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
+- **Terminal tab rendering** — When a `terminal://` tab is active, the `<Terminal>` component renders in the side panel content area, filling the space just like a file does. Terminal tab shows a terminal icon + terminal title.
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`, `packages/app/src/components/session/session-sortable-tab.tsx`
+
+- **Terminal tab close** — Closing a terminal tab in the side panel kills the PTY (same as closing in the bottom panel).
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
+- **Tab system support** — `createSessionTabs()` in helpers.ts updated to include `terminal://` tabs in `openedTabs`, `activeTab`, and new `activeTerminalTab` memo. `closableTab` preserved.
+  - File: `packages/app/src/pages/session/helpers.ts`
+
+- **Drag overlay** — Drag overlay shows terminal icon + title for terminal tab drags, file icon for file tab drags.
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
+### Not Yet Implemented (Step 2)
+
+- **Cross-panel drag** — Dragging terminal tabs between the bottom terminal panel and the side panel (move, not copy). Requires merging the two `DragDropProvider` contexts.
+
+### Files Changed
+```
+packages/app/src/components/session/session-sortable-tab.tsx  (modified)
+packages/app/src/components/session/index.ts                  (modified)
+packages/app/src/pages/session/session-side-panel.tsx         (modified)
+packages/app/src/pages/session/helpers.ts                      (modified)
+packages/app/src/pages/session/terminal-panel.tsx              (modified)
+```
+
+---
+
 ## Commit: 613789cd0 — feat: add prompt templates with #-trigger, right-side manager, and per-instance overrides
 
 **Date:** 2026-04-24 13:15:35 +0000

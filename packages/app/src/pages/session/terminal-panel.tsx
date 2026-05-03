@@ -9,7 +9,7 @@ import { DragDropProvider, DragDropSensors, DragOverlay, SortableProvider, close
 import type { DragEvent } from "@thisbeyond/solid-dnd"
 import { ConstrainDragYAxis, getDraggableId } from "@/utils/solid-dnd"
 
-import { SortableTerminalTab } from "@/components/session"
+import { SortableTerminalTab, isTerminalTab, ptyIdFromTab } from "@/components/session"
 import { Terminal } from "@/components/terminal"
 import { useCommand } from "@/context/command"
 import { useLanguage } from "@/context/language"
@@ -26,7 +26,12 @@ export function TerminalPanel() {
   const terminal = useTerminal()
   const language = useLanguage()
   const command = useCommand()
-  const { params, view } = useSessionLayout()
+  const { params, tabs, view } = useSessionLayout()
+
+  const sidePanelPtyIds = createMemo(() => {
+    const allTabs = tabs().all()
+    return new Set(allTabs.filter(isTerminalTab).map((t) => ptyIdFromTab(t)).filter(Boolean) as string[])
+  })
 
   const opened = createMemo(() => view().terminal.opened())
   const size = createSizing()
@@ -60,14 +65,14 @@ export function TerminalPanel() {
       return
     }
 
-    if (!terminal.ready() || terminal.all().length !== 0 || store.autoCreated) return
+    if (!terminal.ready() || all().length !== 0 || store.autoCreated) return
     terminal.new()
     setStore("autoCreated", true)
   })
 
   createEffect(
     on(
-      () => terminal.all().length,
+      () => all().length,
       (count, prevCount) => {
         if (prevCount === undefined || prevCount <= 0 || count !== 0) return
         if (!opened()) return
@@ -126,7 +131,7 @@ export function TerminalPanel() {
 
     setTerminalHandoff(
       dir,
-      terminal.all().map((pty) =>
+      all().map((pty) =>
         terminalTabLabel({
           title: pty.title,
           titleNumber: pty.titleNumber,
@@ -142,7 +147,7 @@ export function TerminalPanel() {
     return getTerminalHandoff(dir) ?? []
   })
 
-  const all = terminal.all
+  const all = createMemo(() => terminal.all().filter((pty) => !sidePanelPtyIds().has(pty.id)))
   const ids = createMemo(() => all().map((pty) => pty.id))
 
   const handleTerminalDragStart = (event: unknown) => {
@@ -155,7 +160,7 @@ export function TerminalPanel() {
     const { draggable, droppable } = event
     if (!draggable || !droppable) return
 
-    const terminals = terminal.all()
+    const terminals = all()
     const fromIndex = terminals.findIndex((t) => t.id === draggable.id.toString())
     const toIndex = terminals.findIndex((t) => t.id === droppable.id.toString())
     if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {

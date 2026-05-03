@@ -2,6 +2,8 @@ import { For, Match, Show, Switch, createEffect, createMemo, onCleanup, type JSX
 import { createStore } from "solid-js/store"
 import { createMediaQuery } from "@solid-primitives/media"
 import { Tabs } from "@opencode-ai/ui/tabs"
+import { DropdownMenu } from "@opencode-ai/ui/dropdown-menu"
+import { Icon } from "@opencode-ai/ui/icon"
 import { IconButton } from "@opencode-ai/ui/icon-button"
 import { TooltipKeybind } from "@opencode-ai/ui/tooltip"
 import { ResizeHandle } from "@opencode-ai/ui/resize-handle"
@@ -14,9 +16,11 @@ import { useDialog } from "@opencode-ai/ui/context/dialog"
 
 import FileTree from "@/components/file-tree"
 import { SessionContextUsage } from "@/components/session-context-usage"
-import { SessionContextTab, SortableTab, FileVisual } from "@/components/session"
+import { SessionContextTab, SortableTab, FileVisual, isTerminalTab, ptyIdFromTab, terminalTab } from "@/components/session"
+import { Terminal } from "@/components/terminal"
 import { useCommand } from "@/context/command"
 import { useFile, type SelectedLineRange } from "@/context/file"
+import { useTerminal } from "@/context/terminal"
 import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
 import { usePlatform } from "@/context/platform"
@@ -46,6 +50,7 @@ export function SessionSidePanel(props: {
   const settings = useSettings()
   const sync = useSync()
   const file = useFile()
+  const terminal = useTerminal()
   const language = useLanguage()
   const command = useCommand()
   const dialog = useDialog()
@@ -113,6 +118,7 @@ export function SessionSidePanel(props: {
   })
 
   const normalizeTab = (tab: string) => {
+    if (isTerminalTab(tab)) return tab
     if (!tab.startsWith("file://")) return tab
     return file.tab(tab)
   }
@@ -121,13 +127,43 @@ export function SessionSidePanel(props: {
     if (!view().reviewPanel.opened()) view().reviewPanel.open()
   }
 
-  const openTab = createOpenSessionFileTab({
-    normalizeTab,
-    openTab: tabs().open,
-    pathFromTab: file.pathFromTab,
-    loadFile: file.load,
-    openReviewPanel,
-    setActive: tabs().setActive,
+  const openTab = (value: string) => {
+    if (isTerminalTab(value)) {
+      tabs().open(value)
+      tabs().setActive(value)
+      return
+    }
+    createOpenSessionFileTab({
+      normalizeTab,
+      openTab: tabs().open,
+      pathFromTab: file.pathFromTab,
+      loadFile: file.load,
+      openReviewPanel,
+      setActive: tabs().setActive,
+    })(value)
+  }
+
+  const [addStore, setAddStore] = createStore({
+    waitingForNewTerminal: false,
+    beforeTerminalIds: [] as string[],
+  })
+
+  const openNewTerminalInPanel = () => {
+    setAddStore("beforeTerminalIds", terminal.all().map((t) => t.id))
+    setAddStore("waitingForNewTerminal", true)
+    terminal.new()
+  }
+
+  createEffect(() => {
+    if (!addStore.waitingForNewTerminal) return
+    const all = terminal.all()
+    const added = all.find((t) => !addStore.beforeTerminalIds.includes(t.id))
+    if (!added) return
+    const tab = terminalTab(added.id)
+    if (!view().reviewPanel.opened()) view().reviewPanel.open()
+    tabs().open(tab)
+    setAddStore("waitingForNewTerminal", false)
+    setAddStore("beforeTerminalIds", [])
   })
 
   const tabState = createSessionTabs({
@@ -141,6 +177,15 @@ export function SessionSidePanel(props: {
   const openedTabs = tabState.openedTabs
   const activeTab = tabState.activeTab
   const activeFileTab = tabState.activeFileTab
+  const activeTerminalTab = tabState.activeTerminalTab
+
+  const closeTab = (tab: string) => {
+    if (isTerminalTab(tab)) {
+      const ptyId = ptyIdFromTab(tab)
+      if (ptyId) void terminal.close(ptyId)
+    }
+    tabs().close(tab)
+  }
 
   const fileTreeTab = () => layout.fileTree.tab()
 
@@ -185,6 +230,7 @@ export function SessionSidePanel(props: {
       files: tabs()
         .all()
         .reduce<Record<string, SelectedLineRange | null>>((acc, tab) => {
+          if (isTerminalTab(tab)) return acc
           const path = file.pathFromTab(tab)
           if (!path) return acc
 
@@ -279,27 +325,37 @@ export function SessionSidePanel(props: {
                         </Tabs.Trigger>
                       </Show>
                       <SortableProvider ids={openedTabs()}>
-                        <For each={openedTabs()}>{(tab) => <SortableTab tab={tab} onTabClose={tabs().close} />}</For>
+                        <For each={openedTabs()}>{(tab) => <SortableTab tab={tab} onTabClose={closeTab} />}</For>
                       </SortableProvider>
                       <div class="bg-background-stronger h-full shrink-0 sticky right-0 z-10 flex items-center justify-center pr-3">
-                        <TooltipKeybind
-                          title={language.t("command.file.open")}
-                          keybind={command.keybind("file.open")}
-                          class="flex items-center"
-                        >
-                          <IconButton
+                        <DropdownMenu gutter={4} placement="bottom-end">
+                          <DropdownMenu.Trigger
+                            as={IconButton}
                             icon="plus-small"
                             variant="ghost"
                             iconSize="large"
                             class="!rounded-md"
-                            onClick={() => {
-                              void import("@/components/dialog-select-file").then((x) => {
-                                dialog.show(() => <x.DialogSelectFile mode="files" onOpenFile={showAllFiles} />)
-                              })
-                            }}
                             aria-label={language.t("command.file.open")}
                           />
-                        </TooltipKeybind>
+                          <DropdownMenu.Portal>
+                            <DropdownMenu.Content>
+                              <DropdownMenu.Item
+                                onSelect={() => {
+                                  void import("@/components/dialog-select-file").then((x) => {
+                                    dialog.show(() => <x.DialogSelectFile mode="files" onOpenFile={showAllFiles} />)
+                                  })
+                                }}
+                              >
+                                <Icon name="open-file" class="w-4 h-4 mr-2" />
+                                <DropdownMenu.ItemLabel>{language.t("command.file.open")}</DropdownMenu.ItemLabel>
+                              </DropdownMenu.Item>
+                              <DropdownMenu.Item onSelect={openNewTerminalInPanel}>
+                                <Icon name="terminal" class="w-4 h-4 mr-2" />
+                                <DropdownMenu.ItemLabel>{language.t("command.terminal.new")}</DropdownMenu.ItemLabel>
+                              </DropdownMenu.Item>
+                            </DropdownMenu.Content>
+                          </DropdownMenu.Portal>
+                        </DropdownMenu>
                       </div>
                     </Tabs.List>
                   </div>
@@ -336,10 +392,48 @@ export function SessionSidePanel(props: {
                   <Show when={activeFileTab()} keyed>
                     {(tab) => <FileTabContent tab={tab} />}
                   </Show>
+
+                  <Show when={activeTerminalTab()} keyed>
+                    {(tab) => {
+                      const ptyId = ptyIdFromTab(tab)
+                      const pty = createMemo(() => terminal.all().find((t) => t.id === ptyId))
+                      return (
+                        <Show when={pty()} keyed>
+                          {(p) => {
+                            const ops = terminal.bind()
+                            return (
+                              <Tabs.Content value={tab} class="relative flex flex-col h-full overflow-hidden contain-strict">
+                                <div id={`terminal-wrapper-${p.id}`} class="absolute inset-0">
+                                  <Terminal
+                                    pty={p}
+                                    autoFocus
+                                    style={{ "padding-left": "0.5rem", "padding-right": "0.5rem" }}
+                                    onConnect={() => ops.trim(p.id)}
+                                    onCleanup={ops.update}
+                                    onConnectError={() => ops.clone(p.id)}
+                                  />
+                                </div>
+                              </Tabs.Content>
+                            )
+                          }}
+                        </Show>
+                      )
+                    }}
+                  </Show>
                 </Tabs>
                 <DragOverlay>
                   <Show when={store.activeDraggable} keyed>
                     {(tab) => {
+                      if (isTerminalTab(tab)) {
+                        const ptyId = ptyIdFromTab(tab)
+                        const pty = terminal.all().find((t) => t.id === ptyId)
+                        return (
+                          <div data-component="tabs-drag-preview" class="flex items-center gap-x-1.5 min-w-0 px-2 py-1">
+                            <Icon name="terminal" class="size-4 shrink-0" />
+                            <span class="text-14-medium truncate">{pty?.title ?? language.t("terminal.title")}</span>
+                          </div>
+                        )
+                      }
                       const path = file.pathFromTab(tab)
                       return (
                         <div data-component="tabs-drag-preview">

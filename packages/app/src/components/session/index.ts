@@ -1,5 +1,5 @@
 export { SessionHeader } from "./session-header"
 export { SessionContextTab } from "./session-context-tab"
-export { SortableTab, FileVisual } from "./session-sortable-tab"
+export { SortableTab, FileVisual, isTerminalTab, ptyIdFromTab, terminalTab, TERMINAL_TAB_PREFIX } from "./session-sortable-tab"
 export { SortableTerminalTab } from "./session-sortable-terminal-tab"
 export { NewSessionView } from "./session-new-view"

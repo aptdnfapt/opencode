@@ -2,6 +2,7 @@ import { batch, createMemo, onCleanup, onMount, type Accessor } from "solid-js"
 import { createStore } from "solid-js/store"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { same } from "@/utils/same"
+import { isTerminalTab } from "@/components/session"
 
 const emptyTabs: string[] = []
 
@@ -32,6 +33,11 @@ export const createSessionTabs = (input: TabsInput) => {
         .all()
         .flatMap((tab) => {
           if (tab === "context" || tab === "review") return []
+          if (isTerminalTab(tab)) {
+            if (seen.has(tab)) return []
+            seen.add(tab)
+            return [tab]
+          }
           const value = input.pathFromTab(tab) ? input.normalizeTab(tab) : tab
           if (seen.has(value)) return []
           seen.add(value)
@@ -45,6 +51,7 @@ export const createSessionTabs = (input: TabsInput) => {
     const active = input.tabs().active()
     if (active === "context") return active
     if (active === "review" && review()) return active
+    if (active && isTerminalTab(active)) return active
     if (active && input.pathFromTab(active)) return input.normalizeTab(active)
 
     const first = openedTabs()[0]
@@ -55,7 +62,13 @@ export const createSessionTabs = (input: TabsInput) => {
   })
   const activeFileTab = createMemo(() => {
     const active = activeTab()
+    if (isTerminalTab(active)) return
     if (!openedTabs().includes(active)) return
+    return active
+  })
+  const activeTerminalTab = createMemo(() => {
+    const active = activeTab()
+    if (!isTerminalTab(active)) return
     return active
   })
   const closableTab = createMemo(() => {
@@ -70,6 +83,7 @@ export const createSessionTabs = (input: TabsInput) => {
     openedTabs,
     activeTab,
     activeFileTab,
+    activeTerminalTab,
     closableTab,
   }
 }
