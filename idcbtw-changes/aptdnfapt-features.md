@@ -132,6 +132,7 @@ Fixes production Web UI behavior when embedded inside CLI builds.
   - **Where it runs**: This is in the **web UI code** (`packages/app/`) but gets shipped inside **CLI builds** via `opencode-web-ui.gen.ts` (the CLI embeds the built web UI and serves it on a local port). So it's visible on both.
   - **How it works**: The `ProjectIcon` component in `sidebar-items.tsx` computes `isWorking()` by calling `globalSync.child(directory)[0]` for each project directory and checking if any non-archived session has a `session_status` of `"busy"` or `"retry"`, or a pending assistant message without a `completed` timestamp.
   - **Why it may not show**: `isWorking()` depends on live `session_status` data from the SSE event stream (`globalSDK.event.start()` -> `eventSdk.global.event()` in `global-sdk.tsx`). If the backend is not sending `session.status` events, or the SSE stream isn't connected, `session_status` stays as the empty `{}` default (set in `child-store.ts:194`), so `isWorking()` always returns `false`. The bootstrap does an initial fetch via `sdk.session.status()` (bootstrap.ts:282) but after that it relies on the real-time SSE stream for updates.
+  - **Bug**: The `animate-[spin_1.1s_linear_infinite]` keyframe was never defined in CSS, so the animation did nothing. Fixed in `ec684a2cf`.
   - File: `packages/app/src/pages/layout/sidebar-items.tsx`
 
 - **Layout fixes** — Improved sidebar and layout behavior for production builds.
@@ -153,6 +154,39 @@ packages/app/src/pages/layout.tsx                 (modified)
 packages/app/src/entry.tsx                        (modified)
 packages/app/vite.config.ts                       (modified)
 AGENTS.md                                          (modified)
+```
+
+---
+
+## Commit: ec684a2cf — fix(app): replace broken spin animation with conic-gradient border spinner on project logo
+
+**Date:** 2026-05-03
+
+### What It Does
+
+Fixes the non-functional spinning border animation on the project logo in the sidebar. The original `animate-[spin_1.1s_linear_infinite]` did nothing because the keyframe was never defined. Replaces it with a conic-gradient border animation that hugs the rounded-rect logo shape.
+
+### Features
+
+- **Conic-gradient border spinner** — A `conic-gradient(from var(--border-angle), ...)` background masked to a 2px border ring via `mask-composite: exclude`. The bright arc sweeps around the logo's exact rounded-rect perimeter, hugging every corner.
+  - File: `packages/app/src/index.css`
+
+- **Glow effect** — A `::before` pseudo-element duplicates the gradient with `filter: blur(6px)` and `opacity: 0.45`, creating a soft glow that trails the arc.
+  - File: `packages/app/src/index.css`
+
+- **Theme-adaptive colors** — Uses `--border-selected` and `--icon-interactive-base` CSS variables. Light theme gets bright blue (`#034cff` / `rgba(3,76,255,0.99)`), dark theme gets light blue (`#9dbefe`), so the animation is visible on both.
+  - File: `packages/app/src/index.css`
+
+- **CSS @property animation** — `@property --border-angle` (top-level) enables smooth angle interpolation from `0deg` to `360deg`, which is how the conic-gradient rotates.
+  - File: `packages/app/src/index.css`
+
+- **ProjectIcon component** — Replaced the broken `<div class="... animate-[spin_1.1s_linear_infinite]" />` with `<div data-component="project-icon-working" class="pointer-events-none" />`.
+  - File: `packages/app/src/pages/layout/sidebar-items.tsx`
+
+### Files Changed
+```
+packages/app/src/index.css                        (modified)
+packages/app/src/pages/layout/sidebar-items.tsx    (modified)
 ```
 
 ---
