@@ -4,7 +4,7 @@
 
 - **2026-05-02**: Merged `upstream/dev` (128 commits, v1.14.30–v1.14.31) into `dev`. Fixed conflicts in `vite.config.ts` (kept our defineConfig wrapper + added Sentry plugin), `ui.ts` (adopted upstream arch + preserved our CSP hashing for embedded path), `sidebar-items.tsx` (updated `workspaceKey` → `pathKey` import). Re-deleted `deploy.yml` and `publish.yml`.
 
-## Commit: UNCOMMITTED — feat: terminal tabs in review/side panel
+## Commit: ecc5b5843 — feat: terminal tabs in review/side panel
 
 **Date:** 2026-05-02
 
