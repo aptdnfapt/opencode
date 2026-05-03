@@ -75,7 +75,7 @@ export const ProjectIcon = (props: { project: LocalProject; class?: string; noti
   return (
     <div class={`relative size-8 shrink-0 rounded ${props.class ?? ""}`}>
       <Show when={isWorking()}>
-        <div class="pointer-events-none absolute -inset-1 rounded-[10px] border border-transparent border-r-border-selected-base border-t-border-selected-base animate-[spin_1.1s_linear_infinite]" />
+        <div data-component="project-icon-working" class="pointer-events-none" />
       </Show>
       <div class="size-full rounded overflow-clip">
         <Avatar

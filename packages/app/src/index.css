@@ -1,5 +1,11 @@
 @import "@opencode-ai/ui/styles/tailwind";
 
+@property --border-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: true;
+}
+
 @font-face {
   font-family: "JetBrainsMono Nerd Font Mono";
   src: url("/assets/JetBrainsMonoNerdFontMono-Regular.woff2") format("woff2");
@@ -8,6 +14,51 @@
 }
 
 @layer components {
+  @keyframes rotate-border {
+    to {
+      --border-angle: 360deg;
+    }
+  }
+
+  [data-component="project-icon-working"] {
+    position: absolute;
+    inset: -2px;
+    border-radius: 8px;
+    padding: 2px;
+    background: conic-gradient(
+      from var(--border-angle),
+      transparent 55%,
+      var(--border-selected) 78%,
+      var(--icon-interactive-base) 92%,
+      transparent 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: rotate-border 1.1s linear infinite;
+  }
+
+  [data-component="project-icon-working"]::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 12px;
+    background: conic-gradient(
+      from var(--border-angle),
+      transparent 50%,
+      var(--icon-interactive-base) 80%,
+      transparent 100%
+    );
+    filter: blur(6px);
+    opacity: 0.45;
+    animation: rotate-border 1.1s linear infinite;
+  }
+
   @keyframes session-progress-whip {
     0% {
       clip-path: inset(0 100% 0 0 round 999px);
