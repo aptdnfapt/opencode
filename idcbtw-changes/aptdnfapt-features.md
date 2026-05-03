@@ -181,6 +181,47 @@ packages/opencode/script/build.ts                (modified)
 
 ---
 
+## Commit: f5d30182b — feat(app): prompt template manager as floating center dashboard + edit override dialog upgrade
+
+**Date:** 2026-05-03
+
+### What It Does
+
+Replaces the right-side slide-in panel for prompt template management with a floating center popup that acts as a mini dashboard for prompts. Also upgrades the inline prompt override dialog to match the same size and features.
+
+### Features
+
+- **Floating center manager dialog** — Instead of sliding from the right edge (420px), the manager is now a centered popup (`max-w-7xl`, 92vw, 88vh) with proper size to read full prompts.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`
+
+- **Two-column layout** — Left column (30%) shows the template list; right column (70%) shows the editor or preview. Single shared border, no gaps.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`
+
+- **Edit / Preview toggle** — Header on the right column has an Edit|Preview toggle. Edit mode shows a full-height monospace textarea. Preview mode renders the prompt as markdown using `<Markdown>` from `@opencode-ai/ui/markdown`.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`, `packages/app/src/components/dialog-prompt-template-edit.tsx`
+
+- **Markdown heading colors** — Scoped CSS overrides for `.prompt-template-preview` make h1-h6 different sizes and colors using `--markdown-heading` with progressive `color-mix` fading. Does not affect chat message markdown elsewhere.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`, `packages/app/src/components/dialog-prompt-template-edit.tsx`
+
+- **Scope in header** — Project/Global scope selector moved to the right-column header instead of taking space in the editor area.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`
+
+- **Click-to-select list** — Left column templates are clickable; selecting one loads it into the right editor. No inline edit forms in the list anymore.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`
+
+- **Name + actions in footer** — Template name field (plain `<input>`), Save, and Delete buttons are in the right-column footer, giving the editor maximum vertical space.
+  - File: `packages/app/src/components/dialog-prompt-template-manager.tsx`
+
+- **Upgraded override dialog** — The prompt override dialog (opened from template pills in chat input) is now a big floating center popup (`max-w-6xl`, 85vw, 80vh) instead of the small constrained UI Dialog. Includes same Edit/Preview toggle and markdown preview with heading overrides.
+  - File: `packages/app/src/components/dialog-prompt-template-edit.tsx`
+
+### Files Changed
+
+- `packages/app/src/components/dialog-prompt-template-manager.tsx` — Full rewrite (two-column dashboard layout)
+- `packages/app/src/components/dialog-prompt-template-edit.tsx` — Rewrite (bigger dialog + edit/preview toggle)
+
+---
+
 ## Deployments Removed (fork cleanup)
 
 Removed all automated deployment workflows that relied on the upstream repo's secrets and infrastructure:
