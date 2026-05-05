@@ -21,6 +21,7 @@ import { Terminal } from "@/components/terminal"
 import { useCommand } from "@/context/command"
 import { useFile, type SelectedLineRange } from "@/context/file"
 import { useTerminal } from "@/context/terminal"
+import { useSDK } from "@/context/sdk"
 import { useLanguage } from "@/context/language"
 import { useLayout } from "@/context/layout"
 import { usePlatform } from "@/context/platform"
@@ -162,28 +163,19 @@ export function SessionSidePanel(props: {
     const tab = terminalTab(added.id)
     if (!view().reviewPanel.opened()) view().reviewPanel.open()
     tabs().open(tab)
-    tabs().setActive(tab)
     setAddStore("waitingForNewTerminal", false)
     setAddStore("beforeTerminalIds", [])
   })
 
-  createEffect(
-    on(
-      () => terminal.all().map((t) => t.id),
-      (_ids, _prev) => {
-        const alive = new Set(_ids)
-        const all = tabs().all()
-        for (const tab of all) {
-          if (!isTerminalTab(tab)) continue
-          const ptyId = ptyIdFromTab(tab)
-          if (ptyId && !alive.has(ptyId)) {
-            tabs().close(tab)
-          }
-        }
-      },
-      { equals: false },
-    ),
-  )
+  // Close terminal tab when its PTY exits (push-based, avoids reactive collision)
+  const sdk = useSDK()
+  sdk.event.on("pty.exited", (event: { properties: { id: string } }) => {
+    const tabId = terminalTab(event.properties.id)
+    const all = tabs().all()
+    if (all.includes(tabId)) {
+      tabs().close(tabId)
+    }
+  })
 
   const tabState = createSessionTabs({
     tabs,

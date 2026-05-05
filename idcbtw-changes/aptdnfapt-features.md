@@ -35,11 +35,16 @@ Allows terminals to be opened as tabs in the side/review panel, alongside file t
 - **Escape key focus fix** — `onKeyDown` with `stopPropagation()` on the terminal wrapper div prevents Kobalte's `Tabs.Content` from stealing focus when the user presses Escape inside a side panel terminal.
   - File: `packages/app/src/pages/session/session-side-panel.tsx`
 
-- **Auto-switch on new terminal** — `openNewTerminalInPanel` calls `tabs().setActive(tab)` after opening the new `terminal://` tab so the UI immediately switches to it.
+- **Auto-switch on new terminal** — `tabs().open(tab)` alone sets the new `terminal://` tab as active (via `nextSessionTabsForOpen` in layout.tsx:95-101). No separate `setActive` call needed — the redundant one caused reactivity collision.
   - File: `packages/app/src/pages/session/session-side-panel.tsx`
 
-- **Auto-close dead terminal tabs** — A reactive effect watches `terminal.all()`; when a PTY exits (is removed from the global list), the corresponding `terminal://` tab is automatically closed in the side panel.
+- **Auto-close dead terminal tabs** — Subscribes to `sdk.event.on("pty.exited")` (push-based) instead of watching `terminal.all()` (reactive effect). The reactive approach caused bounce-back to the review tab because `terminal.new()` → `terminal.all()` change → effect fires → collides with the open flow. The event subscription only fires when a PTY actually exits, so no collision.
   - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
+- **Commit: 1a1b26d96** — fix(app): prevent Escape from stealing focus in side panel terminal
+- **Commit: f1f75c59b** — fix(app): side panel terminal auto-switch and auto-close (currently uncommitted fixes on top of this)
+  - Removed redundant `tabs().setActive(tab)` — `tabs().open()` already sets active via `nextSessionTabsForOpen`
+  - Replaced reactive auto-close effect with `sdk.event.on("pty.exited")` subscription to avoid reactivity collision
 
 ### Not Yet Implemented (Step 2)
 
