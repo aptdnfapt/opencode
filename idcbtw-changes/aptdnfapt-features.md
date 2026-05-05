@@ -32,6 +32,15 @@ Allows terminals to be opened as tabs in the side/review panel, alongside file t
 - **Drag overlay** — Drag overlay shows terminal icon + title for terminal tab drags, file icon for file tab drags.
   - File: `packages/app/src/pages/session/session-side-panel.tsx`
 
+- **Escape key focus fix** — `onKeyDown` with `stopPropagation()` on the terminal wrapper div prevents Kobalte's `Tabs.Content` from stealing focus when the user presses Escape inside a side panel terminal.
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
+- **Auto-switch on new terminal** — `openNewTerminalInPanel` calls `tabs().setActive(tab)` after opening the new `terminal://` tab so the UI immediately switches to it.
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
+- **Auto-close dead terminal tabs** — A reactive effect watches `terminal.all()`; when a PTY exits (is removed from the global list), the corresponding `terminal://` tab is automatically closed in the side panel.
+  - File: `packages/app/src/pages/session/session-side-panel.tsx`
+
 ### Not Yet Implemented (Step 2)
 
 - **Cross-panel drag** — Dragging terminal tabs between the bottom terminal panel and the side panel (move, not copy). Requires merging the two `DragDropProvider` contexts.

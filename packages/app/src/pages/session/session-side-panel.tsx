@@ -162,9 +162,28 @@ export function SessionSidePanel(props: {
     const tab = terminalTab(added.id)
     if (!view().reviewPanel.opened()) view().reviewPanel.open()
     tabs().open(tab)
+    tabs().setActive(tab)
     setAddStore("waitingForNewTerminal", false)
     setAddStore("beforeTerminalIds", [])
   })
+
+  createEffect(
+    on(
+      () => terminal.all().map((t) => t.id),
+      (_ids, _prev) => {
+        const alive = new Set(_ids)
+        const all = tabs().all()
+        for (const tab of all) {
+          if (!isTerminalTab(tab)) continue
+          const ptyId = ptyIdFromTab(tab)
+          if (ptyId && !alive.has(ptyId)) {
+            tabs().close(tab)
+          }
+        }
+      },
+      { equals: false },
+    ),
+  )
 
   const tabState = createSessionTabs({
     tabs,
@@ -403,7 +422,7 @@ export function SessionSidePanel(props: {
                             const ops = terminal.bind()
                             return (
                               <Tabs.Content value={tab} class="relative flex flex-col h-full overflow-hidden contain-strict">
-                                <div id={`terminal-wrapper-${p.id}`} class="absolute inset-0">
+                                <div id={`terminal-wrapper-${p.id}`} class="absolute inset-0" onKeyDown={(e) => e.stopPropagation()}>
                                   <Terminal
                                     pty={p}
                                     autoFocus
