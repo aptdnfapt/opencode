@@ -40,6 +40,30 @@ for tag in v1.14.17 v1.14.18 v1.14.19 v1.14.20 v1.14.21 v1.14.22 v1.14.23 v1.14.
 done
 ```
 
+### Step 3b: Build Version-Distance Table
+
+For each missing release tag, count how many commits our `dev` branch is behind that specific tag. This produces the table required in Step 10.
+
+```bash
+# Our latest reachable upstream tag (our "current version" relative to upstream)
+our_tag=$(git tag --merged HEAD --sort=-v:refname | head -1)
+
+# For every release tag upstream/dev contains, count commits we are behind
+for tag in $(git tag --merged upstream/dev --sort=v:refname); do
+  if git merge-base --is-ancestor "$tag" HEAD 2>/dev/null; then
+    status="HAVE"
+    behind=0
+  else
+    status="MISSING"
+    # commits between our HEAD and the tag (how far behind that release)
+    behind=$(git rev-list --count HEAD.."$tag" 2>/dev/null || echo "?")
+  fi
+  echo "$tag|$status|$behind"
+done
+```
+
+This outputs `tag|status|behind_count` lines. Convert them into the markdown table format shown in Step 10.
+
 ## Step 4: List Our Fork-Only Commits
 
 ```bash
@@ -147,6 +171,19 @@ For each conflict/overlap, categorize as:
 | **Import break** | Upstream removes/renames something we import | `workspaceKey` → `pathKey` |
 | **Bug fix to adopt** | Upstream fixed a bug we still have | `provider_ready` inversion |
 
+### How to Explain Findings
+
+- Never repeat the same point
+- Keep output format a healthy mix of paragraph, text lines, points, ascii arts, table, tree points etc. Dont do only list/points like 1. 2. 3. (use where whats best)
+- When asked a question answer it directly via **yes** or **no** with an explanation line. And then more info after that.
+- Keep response short and informative unless asked for more info.
+- Dont overwhelm user with hard words. Kill grammar for simplicity in explanation.
+- Respond with markdown and use ** ** and " " to highlight key parts in lines/points (**must**)
+- Dont use word "probably" if possible. Research the thing that you are guessing about before presenting the result. If it takes 1-3 tool calls to verify, do it. If it takes 100, ask user for permission.
+- Be extremely concise. Sacrifice grammar for the sake of concision.
+- Dont overwhelm user with a big response with multiple codeblock/response file. Just explain logic. Dont do nerd talks. 
+- Use less words and use more --> and other ways to explain with ease.
+
 Report format for EACH finding:
 
 ```
@@ -160,6 +197,18 @@ ACTION: <what to do when merge happens>
 Also report:
 - Total commits behind upstream
 - Missing release versions
+- **Version-distance table** (from Step 3b):
+
+| Release | Status | Commits Behind | Notes |
+|---------|--------|-----------------|-------|
+| v1.14.25 | HAVE | 0 | Our current latest |
+| v1.14.26 | MISSING | 12 | |
+| v1.14.27 | MISSING | 34 | Includes breaking change |
+| v1.14.28 | MISSING | 51 | |
+| ... | ... | ... | |
+
+  The table must show every release tag from our current version through the latest upstream release, whether we have it or not, and exactly how many commits behind each one our fork is. This gives a clear picture of the merge effort per release.
+
 - Any new upstream features worth noting
 - Overall merge safety assessment (safe to merge / needs fixes first)
 
