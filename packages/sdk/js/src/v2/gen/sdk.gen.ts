@@ -91,6 +91,15 @@ import type {
   ProjectUpdateErrors,
   ProjectUpdateResponses,
   Prompt,
+  PromptTemplateCreateErrors,
+  PromptTemplateCreateResponses,
+  PromptTemplateDeleteErrors,
+  PromptTemplateDeleteResponses,
+  PromptTemplateGetErrors,
+  PromptTemplateGetResponses,
+  PromptTemplateListResponses,
+  PromptTemplateUpdateErrors,
+  PromptTemplateUpdateResponses,
   ProviderAuthResponses,
   ProviderListResponses,
   ProviderOauthAuthorizeErrors,
@@ -1986,6 +1995,198 @@ export class Mcp extends HeyApiClient {
   private _auth?: Auth2
   get auth(): Auth2 {
     return (this._auth ??= new Auth2({ client: this.client }))
+  }
+}
+
+export class PromptTemplate extends HeyApiClient {
+  /**
+   * List prompt templates
+   *
+   * Get all prompt templates (global + project-specific).
+   */
+  public list<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<PromptTemplateListResponses, unknown, ThrowOnError>({
+      url: "/prompt-template",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Create prompt template
+   *
+   * Create a new prompt template.
+   */
+  public create<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+      name?: string
+      content?: string
+      scope?: "global" | "project"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "body", key: "name" },
+            { in: "body", key: "content" },
+            { in: "body", key: "scope" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).post<
+      PromptTemplateCreateResponses,
+      PromptTemplateCreateErrors,
+      ThrowOnError
+    >({
+      url: "/prompt-template",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
+  }
+
+  /**
+   * Delete prompt template
+   *
+   * Delete a prompt template.
+   */
+  public delete<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).delete<
+      PromptTemplateDeleteResponses,
+      PromptTemplateDeleteErrors,
+      ThrowOnError
+    >({
+      url: "/prompt-template/{id}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Get prompt template
+   *
+   * Get a single prompt template by ID.
+   */
+  public get<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<PromptTemplateGetResponses, PromptTemplateGetErrors, ThrowOnError>({
+      url: "/prompt-template/{id}",
+      ...options,
+      ...params,
+    })
+  }
+
+  /**
+   * Update prompt template
+   *
+   * Update a prompt template's name, content, or scope.
+   */
+  public update<ThrowOnError extends boolean = false>(
+    parameters: {
+      id: string
+      directory?: string
+      workspace?: string
+      name?: string
+      content?: string
+      scope?: "global" | "project"
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "path", key: "id" },
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+            { in: "body", key: "name" },
+            { in: "body", key: "content" },
+            { in: "body", key: "scope" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).patch<
+      PromptTemplateUpdateResponses,
+      PromptTemplateUpdateErrors,
+      ThrowOnError
+    >({
+      url: "/prompt-template/{id}",
+      ...options,
+      ...params,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+        ...params.headers,
+      },
+    })
   }
 }
 
@@ -4747,6 +4948,11 @@ export class OpencodeClient extends HeyApiClient {
   private _mcp?: Mcp
   get mcp(): Mcp {
     return (this._mcp ??= new Mcp({ client: this.client }))
+  }
+
+  private _promptTemplate?: PromptTemplate
+  get promptTemplate(): PromptTemplate {
+    return (this._promptTemplate ??= new PromptTemplate({ client: this.client }))
   }
 
   private _project?: Project

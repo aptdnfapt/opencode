@@ -4375,6 +4375,187 @@ export type McpDisconnectResponses = {
 
 export type McpDisconnectResponse = McpDisconnectResponses[keyof McpDisconnectResponses]
 
+export type PromptTemplateListData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template"
+}
+
+export type PromptTemplateListResponses = {
+  /**
+   * List of prompt templates
+   */
+  200: Array<{
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+    timeUpdated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  }>
+}
+
+export type PromptTemplateListResponse = PromptTemplateListResponses[keyof PromptTemplateListResponses]
+
+export type PromptTemplateCreateData = {
+  body?: {
+    name: string
+    content: string
+    scope: "global" | "project"
+  }
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template"
+}
+
+export type PromptTemplateCreateErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type PromptTemplateCreateError = PromptTemplateCreateErrors[keyof PromptTemplateCreateErrors]
+
+export type PromptTemplateCreateResponses = {
+  /**
+   * Created prompt template
+   */
+  200: {
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+    timeUpdated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
+export type PromptTemplateCreateResponse = PromptTemplateCreateResponses[keyof PromptTemplateCreateResponses]
+
+export type PromptTemplateDeleteData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template/{id}"
+}
+
+export type PromptTemplateDeleteErrors = {
+  /**
+   * Not found
+   */
+  404: NotFoundError
+}
+
+export type PromptTemplateDeleteError = PromptTemplateDeleteErrors[keyof PromptTemplateDeleteErrors]
+
+export type PromptTemplateDeleteResponses = {
+  /**
+   * Deleted successfully
+   */
+  200: boolean
+}
+
+export type PromptTemplateDeleteResponse = PromptTemplateDeleteResponses[keyof PromptTemplateDeleteResponses]
+
+export type PromptTemplateGetData = {
+  body?: never
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template/{id}"
+}
+
+export type PromptTemplateGetErrors = {
+  /**
+   * Not found
+   */
+  404: NotFoundError
+}
+
+export type PromptTemplateGetError = PromptTemplateGetErrors[keyof PromptTemplateGetErrors]
+
+export type PromptTemplateGetResponses = {
+  /**
+   * Prompt template
+   */
+  200: {
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+    timeUpdated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
+export type PromptTemplateGetResponse = PromptTemplateGetResponses[keyof PromptTemplateGetResponses]
+
+export type PromptTemplateUpdateData = {
+  body?: {
+    name?: string
+    content?: string
+    scope?: "global" | "project"
+  }
+  path: {
+    id: string
+  }
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/prompt-template/{id}"
+}
+
+export type PromptTemplateUpdateErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+  /**
+   * Not found
+   */
+  404: NotFoundError
+}
+
+export type PromptTemplateUpdateError = PromptTemplateUpdateErrors[keyof PromptTemplateUpdateErrors]
+
+export type PromptTemplateUpdateResponses = {
+  /**
+   * Updated prompt template
+   */
+  200: {
+    id: string
+    name: string
+    content: string
+    scope: "global" | "project"
+    projectPath?: string
+    timeCreated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+    timeUpdated: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  }
+}
+
+export type PromptTemplateUpdateResponse = PromptTemplateUpdateResponses[keyof PromptTemplateUpdateResponses]
+
 export type ProjectListData = {
   body?: never
   path?: never
