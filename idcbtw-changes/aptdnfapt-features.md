@@ -2,9 +2,46 @@
 
 ## Upstream Merge History
 
-- **2026-05-16**: Merged `v1.14.51` (753 commits, v1.14.32–v1.15.1) into `dev`. Major changes: upstream deleted entire Hono backend → all routes now pure Effect HttpApi. Deleted our `routes/instance/index.ts`, `routes/ui.ts`, `routes/instance/prompt-template.ts` (Hono-based) since HttpApi replacements exist. Updated `sidebar-items.tsx` to use `session_working()` + keep our conic-gradient spinner alongside upstream's `<Spinner>` prop. Re-applied terminal tabs onto upstream's restructured `session-side-panel.tsx`. Re-deleted all upstream CI workflows. Upstream already adopted our CSP hashing fix in `shared/ui.ts`. Typecheck has ~350 upstream TUI event-type errors (not ours).
+- **2026-05-16**: Merged `v1.14.51` (753 commits, v1.14.32–v1.15.1) into `dev`. Major changes: upstream deleted entire Hono backend → all routes now pure Effect HttpApi. Deleted our `routes/instance/index.ts`, `routes/ui.ts`, `routes/instance/prompt-template.ts` (Hono-based) since HttpApi replacements exist. Updated `sidebar-items.tsx` to use `session_working()` + keep our conic-gradient spinner alongside upstream's `<Spinner>` prop. Re-applied terminal tabs onto upstream's restructured `session-side-panel.tsx`. Re-deleted all upstream CI workflows. Upstream already adopted our CSP hashing fix in `shared/ui.ts`. Typecheck has ~350 upstream TUI event-type errors (not ours). Post-merge fix: `pathKey` import was missing in `sidebar-items.tsx` (added). Post-merge fix: `+` button had reverted to upstream's `TooltipKeybind`/`IconButton` (single action) — replaced back with our `DropdownMenu` (Open File + New Terminal). Post-merge fix: prompt-template handler was using old `Instance.worktree` static global → migrated to `InstanceState.context` per-request pattern matching upstream's Effect HttpApi architecture.
 
 - **2026-05-02**: Merged `upstream/dev` (128 commits, v1.14.30–v1.14.31) into `dev`. Fixed conflicts in `vite.config.ts` (kept our defineConfig wrapper + added Sentry plugin), `ui.ts` (adopted upstream arch + preserved our CSP hashing for embedded path), `sidebar-items.tsx` (updated `workspaceKey` → `pathKey` import). Re-deleted `deploy.yml` and `publish.yml`.
+
+---
+
+## Commit: 7b424db9c — fix: add missing pathKey import in ProjectIcon isWorking memo
+
+**Date:** 2026-05-16
+
+### What It Does
+
+Post-merge fix: upstream's refactored `sidebar-items.tsx` moved `pathKey` into the `ProjectIcon` component's memo closure, but the import was lost during conflict resolution. `pathKey` is used in `workspaceKey(pathKey(projectDir))` to look up project state. Without it, the app crashed at runtime with `pathKey is not defined`.
+
+### Files Changed
+```
+packages/app/src/pages/layout/sidebar-items.tsx  (import added)
+```
+
+---
+
+## Commit: 201de6413 — fix: replace TooltipKeybind with DropdownMenu for + button (terminal tabs), use InstanceState in prompt-template handler
+
+**Date:** 2026-05-16
+
+### What It Does
+
+Two post-merge fixes in one commit:
+
+- **DropdownMenu restored for + button** — Upstream's `session-side-panel.tsx` had a single-action `TooltipKeybind`/`IconButton` for the `+` button (just opens file picker). Our fork's terminal tabs feature requires a `DropdownMenu` with "Open File" and "New Terminal" options. The merge took upstream's version, losing our DropdownMenu. Restored it.
+
+- **InstanceState in prompt-template handler** — Our old Hono handler used `Instance.worktree` (a static global) to get the project worktree path. Upstream's Effect HttpApi handlers use `InstanceState.context` for per-request context (scoped dependency injection). Migrated our prompt-template handler from the old pattern to the new one: `InstanceState.context` → `Effect.map(InstanceState.context, ...)` to get `worktree` per-request.
+
+### Files Changed
+```
+packages/app/src/pages/session/session-side-panel.tsx                    (DropdownMenu restored)
+packages/opencode/src/server/routes/instance/httpapi/handlers/prompt-template.ts  (InstanceState.context)
+```
+
+---
 
 ## Commit: ecc5b5843 — feat: terminal tabs in review/side panel
 
