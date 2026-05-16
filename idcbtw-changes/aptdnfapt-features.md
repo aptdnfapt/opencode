@@ -2,6 +2,8 @@
 
 ## Upstream Merge History
 
+- **2026-05-16**: Merged `v1.14.51` (753 commits, v1.14.32–v1.15.1) into `dev`. Major changes: upstream deleted entire Hono backend → all routes now pure Effect HttpApi. Deleted our `routes/instance/index.ts`, `routes/ui.ts`, `routes/instance/prompt-template.ts` (Hono-based) since HttpApi replacements exist. Updated `sidebar-items.tsx` to use `session_working()` + keep our conic-gradient spinner alongside upstream's `<Spinner>` prop. Re-applied terminal tabs onto upstream's restructured `session-side-panel.tsx`. Re-deleted all upstream CI workflows. Upstream already adopted our CSP hashing fix in `shared/ui.ts`. Typecheck has ~350 upstream TUI event-type errors (not ours).
+
 - **2026-05-02**: Merged `upstream/dev` (128 commits, v1.14.30–v1.14.31) into `dev`. Fixed conflicts in `vite.config.ts` (kept our defineConfig wrapper + added Sentry plugin), `ui.ts` (adopted upstream arch + preserved our CSP hashing for embedded path), `sidebar-items.tsx` (updated `workspaceKey` → `pathKey` import). Re-deleted `deploy.yml` and `publish.yml`.
 
 ## Commit: ecc5b5843 — feat: terminal tabs in review/side panel
