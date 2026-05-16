@@ -1,5 +1,5 @@
 import { PromptTemplateSvc } from "@/prompt-template"
-import { Instance } from "@/project/instance"
+import * as InstanceState from "@/effect/instance-state"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiError } from "effect/unstable/httpapi"
 import { InstanceHttpApi } from "../api"
@@ -7,7 +7,8 @@ import { InstanceHttpApi } from "../api"
 export const promptTemplateHandlers = HttpApiBuilder.group(InstanceHttpApi, "prompt-template", (handlers) =>
   Effect.gen(function* () {
     const list = Effect.fn("PromptTemplateHttpApi.list")(function* () {
-      return yield* Effect.sync(() => PromptTemplateSvc.list(Instance.worktree))
+      const ctx = yield* InstanceState.context
+      return yield* Effect.sync(() => PromptTemplateSvc.list(ctx.worktree))
     })
 
     const get = Effect.fn("PromptTemplateHttpApi.get")(function* (ctx: {
@@ -21,12 +22,13 @@ export const promptTemplateHandlers = HttpApiBuilder.group(InstanceHttpApi, "pro
     const create = Effect.fn("PromptTemplateHttpApi.create")(function* (ctx: {
       payload: { name: string; content: string; scope: "global" | "project" }
     }) {
+      const instance = yield* InstanceState.context
       return yield* Effect.sync(() =>
         PromptTemplateSvc.create({
           name: ctx.payload.name,
           content: ctx.payload.content,
           scope: ctx.payload.scope,
-          projectPath: ctx.payload.scope === "project" ? Instance.worktree : undefined,
+          projectPath: ctx.payload.scope === "project" ? instance.worktree : undefined,
         }),
       )
     })
@@ -35,10 +37,11 @@ export const promptTemplateHandlers = HttpApiBuilder.group(InstanceHttpApi, "pro
       params: { id: string }
       payload: { name?: string; content?: string; scope?: "global" | "project" }
     }) {
+      const instance = yield* InstanceState.context
       return yield* Effect.sync(() =>
         PromptTemplateSvc.update(ctx.params.id, {
           ...ctx.payload,
-          ...(ctx.payload.scope === "project" ? { projectPath: Instance.worktree } : {}),
+          ...(ctx.payload.scope === "project" ? { projectPath: instance.worktree } : {}),
         }),
       )
     })

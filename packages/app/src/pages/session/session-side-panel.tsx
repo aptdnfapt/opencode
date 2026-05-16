@@ -345,24 +345,34 @@ export function SessionSidePanel(props: {
                           <For each={openedTabs()}>{(tab) => <SortableTab tab={tab} onTabClose={closeTab} />}</For>
                         </SortableProvider>
                         <div class="bg-background-stronger h-full shrink-0 sticky right-0 z-10 flex items-center justify-center pr-3">
-                          <TooltipKeybind
-                            title={language.t("command.file.open")}
-                            keybind={command.keybind("file.open")}
-                            class="flex items-center"
-                          >
-                            <IconButton
+                          <DropdownMenu gutter={4} placement="bottom-end">
+                            <DropdownMenu.Trigger
+                              as={IconButton}
                               icon="plus-small"
                               variant="ghost"
                               iconSize="large"
                               class="!rounded-md"
-                              onClick={() => {
-                                void import("@/components/dialog-select-file").then((x) => {
-                                  dialog.show(() => <x.DialogSelectFile mode="files" onOpenFile={showAllFiles} />)
-                                })
-                              }}
                               aria-label={language.t("command.file.open")}
                             />
-                          </TooltipKeybind>
+                            <DropdownMenu.Portal>
+                              <DropdownMenu.Content>
+                                <DropdownMenu.Item
+                                  onSelect={() => {
+                                    void import("@/components/dialog-select-file").then((x) => {
+                                      dialog.show(() => <x.DialogSelectFile mode="files" onOpenFile={showAllFiles} />)
+                                    })
+                                  }}
+                                >
+                                  <Icon name="open-file" class="w-4 h-4 mr-2" />
+                                  <DropdownMenu.ItemLabel>{language.t("command.file.open")}</DropdownMenu.ItemLabel>
+                                </DropdownMenu.Item>
+                                <DropdownMenu.Item onSelect={openNewTerminalInPanel}>
+                                  <Icon name="terminal" class="w-4 h-4 mr-2" />
+                                  <DropdownMenu.ItemLabel>{language.t("command.terminal.new")}</DropdownMenu.ItemLabel>
+                                </DropdownMenu.Item>
+                              </DropdownMenu.Content>
+                            </DropdownMenu.Portal>
+                          </DropdownMenu>
                         </div>
                       </Tabs.List>
                     </div>
