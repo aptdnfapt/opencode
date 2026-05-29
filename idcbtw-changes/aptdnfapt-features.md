@@ -8,6 +8,23 @@
 
 ---
 
+## Commit: 5c9dfcdbb6 — fix(app): prevent side panel terminal creation from stealing bottom panel active terminal
+
+**Date:** 2026-05-29
+
+### What It Does
+
+Fixes terminal sync bug: creating a terminal in the side panel (review page) was hijacking the bottom terminal panel's active terminal. Both panels share the same `useTerminal()` context — `terminal.new()` sets `store.active` globally, so the bottom panel's `Tabs` value switched to the new terminal, which was then filtered out of its `all()` list → broken state.
+
+Fix: save/restore `terminal.active()` around `terminal.new()` call in the side panel. Bottom panel's active terminal stays unchanged.
+
+### Files Changed
+```
+packages/app/src/pages/session/session-side-panel.tsx  (2 lines added)
+```
+
+---
+
 ## Commit: 7b424db9c — fix: add missing pathKey import in ProjectIcon isWorking memo
 
 **Date:** 2026-05-16
