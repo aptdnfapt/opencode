@@ -158,7 +158,9 @@ export function SessionSidePanel(props: {
   const openNewTerminalInPanel = () => {
     setAddStore("beforeTerminalIds", terminal.all().map((t) => t.id))
     setAddStore("waitingForNewTerminal", true)
+    const prevActive = terminal.active()
     terminal.new()
+    if (prevActive) terminal.open(prevActive)
   }
 
   createEffect(() => {
