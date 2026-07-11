@@ -325,18 +325,28 @@ Replaces the right-side slide-in panel for prompt template management with a flo
 - `packages/app/src/components/dialog-prompt-template-edit.tsx` — Rewrite (bigger dialog + edit/preview toggle)
 
 ---
+## Workflows Removed (fork cleanup)
 
-## Deployments Removed (fork cleanup)
+Removed all automated deployment workflows AND all issue/PR management workflows that relied on the upstream repo's secrets, infrastructure, and chat-bot triggers:
 
-Removed all automated deployment workflows that relied on the upstream repo's secrets and infrastructure:
+**Deployment workflows (auto-deployed things):**
+- GitHub Releases / npm publish — `publish.yml`, `publish-github-action.yml`, `publish-vscode.yml`, `publish-python-sdk.yml`
+- Docker images — `containers.yml`, `.github/publish-python-sdk.yml`
+- SST cloud deploy — `deploy.yml`
+- Beta branch sync — `beta.yml`
+- Notifications — `notify-discord.yml`
+- Extension sync — `sync-zed-extension.yml`
+- Action auto-release — `release-github-action.yml`
 
-- **GitHub Releases / npm publish** — `publish.yml`, `publish-github-action.yml`, `publish-vscode.yml`, `publish-python-sdk.yml`
-- **Docker images** — `containers.yml`, `.github/publish-python-sdk.yml`
-- **SST cloud deploy** — `deploy.yml`
-- **Beta branch sync** — `beta.yml`
-- **Notifications** — `notify-discord.yml`
-- **Extension sync** — `sync-zed-extension.yml`
-- **Action auto-release** — `release-github-action.yml`
+**Issue/PR management workflows (chat-bot triggered):**
+- AI triage on new issues — `triage.yml`
+- AI duplicate + compliance check on new issues — `duplicate-issues.yml`
+- AI code review via `/review` comment — `review.yml`
+- AI agent via `/oc` comment — `opencode.yml`
+- Auto-close stale PRs (60d) — `close-stale-prs.yml`
+- Auto-close stale issues (daily) — `close-issues.yml`
+- PR standards enforcement (title/issue/template) + auto-close — `pr-standards.yml`
+- Auto-close non-compliant issues/PRs after 2h — `compliance-close.yml`
+- Duplicate PR check + contributor label — `pr-management.yml`
 
-The deployment scripts still exist in `script/` and `packages/containers/script/` but no CI triggers them. CI/quality workflows (test, typecheck, generate, docs, issue/PR management) are kept intact.
-
+The deployment scripts still exist in `script/` and `packages/containers/script/` but no CI triggers them. Only core CI/quality workflows remain: `test.yml`, `typecheck.yml`, `generate.yml`, `storybook.yml`, `nix-eval.yml`, `nix-hashes.yml`. `docs-update.yml` and `docs-locale-sync.yml` are gated to `sst/opencode` / disabled (`if: false`), so they no-op for the fork.
