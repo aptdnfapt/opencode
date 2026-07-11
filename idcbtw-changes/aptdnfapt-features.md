@@ -349,4 +349,10 @@ Removed all automated deployment workflows AND all issue/PR management workflows
 - Auto-close non-compliant issues/PRs after 2h — `compliance-close.yml`
 - Duplicate PR check + contributor label — `pr-management.yml`
 
+---
+
+## Husky Pre-Push Hook Removed
+
+Removed `.husky/pre-push` which ran `bun typecheck` on every push. The hook failed in this fork because `bun typecheck` from repo root invokes turbo and bun can't execute `turbo.json` directly (`Bun cannot run json files`). Per `AGENTS.md`, typecheck must be run from package directories like `packages/opencode`, not from the root. The CI `typecheck.yml` workflow already covers this on push, making the local hook redundant. The `husky` dep in `package.json` and the `prepare` script stay (no-op for fork users).
+
 The deployment scripts still exist in `script/` and `packages/containers/script/` but no CI triggers them. Only core CI/quality workflows remain: `test.yml`, `typecheck.yml`, `generate.yml`, `storybook.yml`, `nix-eval.yml`, `nix-hashes.yml`. `docs-update.yml` and `docs-locale-sync.yml` are gated to `sst/opencode` / disabled (`if: false`), so they no-op for the fork.
